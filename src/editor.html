@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor CQR</title>
+<style>
+  :root { --borda: #cfd6de; --texto: #1d2733; --suave: #5c6b7a; --fundo: #f3f5f8; --azul: #1f3b57;
+          --b: #e9b500; --c: #ea7a12; --d: #d42f2f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: var(--texto); background: var(--fundo); font-size: 14px; }
+  header { padding: 10px 18px; background: var(--azul); color: #fff; display: flex; gap: 16px; align-items: baseline; }
+  header h1 { margin: 0; font-size: 19px; font-weight: 600; }
+  header span { font-size: 13px; opacity: .85; }
+  .painel { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 12px 16px; margin: 12px 18px; }
+  .painel h2 { margin: 0 0 10px; font-size: 16px; }
+  .linha { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 6px 0; }
+  .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+  .dupla .painel { margin-left: 0; margin-right: 0; }
+  .dupla .painel:first-child { margin-left: 18px; } .dupla .painel:last-child { margin-right: 18px; }
+  button { font: inherit; cursor: pointer; }
+  .btn { border: 1px solid var(--azul); background: var(--azul); color: #fff; border-radius: 6px; padding: 6px 12px; font-weight: 600; }
+  .btn:hover { background: #2b5279; }
+  .btn.sec { background: #fff; color: var(--azul); }
+  .btn.sec:hover { background: #eef3f8; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .mini { border: 1px solid var(--borda); background: #fff; border-radius: 4px; padding: 2px 7px; }
+  .mini:disabled { opacity: .3; }
+  input[type=text], select, textarea { font: inherit; padding: 5px 8px; border: 1px solid var(--borda); border-radius: 5px; }
+  .aviso { background: #fff4d0; border: 1px solid #e8c766; border-radius: 6px; padding: 8px 12px; margin: 6px 0; }
+  .erro { background: #fde2e2; border: 1px solid #e59a9a; border-radius: 6px; padding: 8px 12px; margin: 6px 0; }
+  .sucesso { background: #e3f5e8; border: 1px solid #8cc9a0; border-radius: 6px; padding: 8px 12px; margin: 6px 0; }
+  .suave { color: var(--suave); }
+  .caminho { font-family: Consolas, monospace; background: #f1f4f7; padding: 2px 6px; border-radius: 4px; }
+  #notas { white-space: pre-wrap; font-size: 13px; background: #f7f9fb; border-radius: 6px; padding: 6px 10px; margin: 6px 0; max-height: 160px; overflow: auto; }
+  #grupos { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 12px; margin: 0 18px; }
+  .grupo { background: #fff; border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; border-top: 5px solid var(--b); }
+  .grupo.C { border-top-color: var(--c); } .grupo.D { border-top-color: var(--d); }
+  .grupo-topo { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .grupo-topo input { font-weight: 600; flex: 1; }
+  .classe { font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--b); }
+  .C .classe { background: var(--c); color: #fff; } .D .classe { background: var(--d); color: #fff; }
+  table { width: 100%; border-collapse: collapse; }
+  td { padding: 2px 3px; vertical-align: middle; }
+  td.txt input { width: 100%; text-transform: uppercase; }
+  tr.inativo td.txt input { color: #98a4b0; text-decoration: line-through; }
+  tr.novo td.txt input { background: #eef9f0; }
+  tr.alterado td.txt input { background: #fff8e1; }
+  .add { display: flex; gap: 6px; margin-top: 8px; }
+  .add input { flex: 1; text-transform: uppercase; }
+  #textos label { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+  #textos input { width: 320px; }
+  #mudancas li, #historico li { margin: 2px 0; }
+  #nota { width: 100%; min-height: 48px; }
+  .oculto { display: none !important; }
+  @media (max-width: 1100px) { .dupla { grid-template-columns: 1fr; } .dupla .painel { margin: 12px 18px !important; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Editor da lista de defeitos — CQR</h1>
+  <span id="cab"></span>
+</header>
+
+<div class="dupla">
+  <section class="painel">
+    <h2>Pasta da rede</h2>
+    <div id="estado-pasta"></div>
+    <div class="linha">
+      <button class="btn sec" id="escolher-pasta" type="button">Escolher pasta…</button>
+      <button class="btn sec" id="recarregar" type="button">Recarregar lista da pasta</button>
+    </div>
+  </section>
+  <section class="painel">
+    <h2>Atualização do programa</h2>
+    <div id="estado-atualizacao" class="suave">Consultando o GitHub…</div>
+    <div id="notas" class="oculto"></div>
+    <div class="linha">
+      <button class="btn" id="atualizar" type="button" disabled>Carregar nova atualização</button>
+      <button class="btn sec" id="consultar" type="button">Consultar de novo</button>
+    </div>
+    <div id="resultado-atualizacao"></div>
+  </section>
+</div>
+
+<section class="painel oculto" id="sem-lista">
+  <h2>A pasta ainda não tem lista de defeitos</h2>
+  <p>Importe a planilha "Padronização de comentários CQR" (.xlsx) ou um Classificador CQR antigo (.html). Depois confira e publique.</p>
+  <button class="btn" id="importar" type="button">Importar…</button>
+</section>
+
+<div id="edicao" class="oculto">
+  <section class="painel">
+    <h2>Textos fixos</h2>
+    <div id="textos"></div>
+  </section>
+
+  <div id="grupos"></div>
+
+  <section class="painel">
+    <h2>Publicar</h2>
+    <div id="erros"></div>
+    <div class="suave">Mudanças em relação à lista publicada:</div>
+    <ul id="mudancas"></ul>
+    <label>Descrição da alteração (vai para o histórico):<br><textarea id="nota" placeholder="Ex.: incluído o termo FALHA NA PINTURA"></textarea></label>
+    <div class="linha">
+      <button class="btn" id="publicar" type="button">Publicar na pasta</button>
+      <button class="btn sec" id="previa" type="button">Pré-visualizar</button>
+      <button class="btn sec" id="descartar" type="button">Descartar alterações</button>
+      <button class="btn sec" id="importar2" type="button">Importar outra lista…</button>
+    </div>
+    <div id="resultado-publicar"></div>
+    <h2 style="margin-top:16px">Histórico de revisões</h2>
+    <ul id="historico"></ul>
+  </section>
+</div>
+
+<script>
+/*@REGRAS@*/
+</script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var copia = function (o) { return o == null ? o : JSON.parse(JSON.stringify(o)); };
+  function api() { return window.pywebview.api; }
+
+  var est = null;       // estado da pasta (vindo do programa)
+  var base = null;      // lista publicada na pasta (null se ainda não há)
+  var dados = null;     // lista em edição
+
+  function hoje() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function dataBR(iso) { var p = String(iso || "").split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso; }
+  function el(tag, attrs, filhos) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "texto") e.textContent = attrs[k];
+      else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), attrs[k]);
+      else if (k === "value") { e.setAttribute("value", attrs[k]); e.value = attrs[k]; }
+      else if (attrs[k] === true) e.setAttribute(k, "");
+      else if (attrs[k] !== false && attrs[k] != null) e.setAttribute(k, attrs[k]);
+    });
+    (filhos || []).forEach(function (f) { e.appendChild(typeof f === "string" ? document.createTextNode(f) : f); });
+    return e;
+  }
+  function msg(id, classe, texto) { var c = $(id); c.innerHTML = ""; if (texto) c.appendChild(el("div", { "class": classe, texto: texto })); }
+
+  /* ---------- pasta e lista ---------- */
+  function carregar(e, manterRascunho) {
+    est = e;
+    base = copia(e.lista);
+    var ep = $("estado-pasta");
+    ep.innerHTML = "";
+    if (!e.pasta) ep.appendChild(el("div", { "class": "aviso", texto: "Escolha a pasta da rede onde ficam o Classificador CQR e a lista." }));
+    else if (!e.pasta_ok) ep.appendChild(el("div", { "class": "erro" }, ["Pasta não encontrada: ", el("span", { "class": "caminho", texto: e.pasta }),
+                                                                          ". Confira a rede ou escolha outra."]));
+    else ep.appendChild(el("div", {}, ["Pasta: ", el("span", { "class": "caminho", texto: e.pasta }), " — ",
+                                       base ? "lista publicada: rev. " + base.rev + " de " + dataBR(base.data) : "sem lista publicada"]));
+    if (!manterRascunho) dados = copia(base);
+    desenhar();
+  }
+  function recarregar() {
+    return api().estado().then(function (e) {
+      return api().ler_rascunho().then(function (r) {
+        // rascunho só vale se partiu da mesma revisão publicada
+        var revBase = e.lista ? e.lista.rev : null;
+        if (r && r.dados && r.rev_base === revBase && JSON.stringify(r.dados) !== JSON.stringify(e.lista)) {
+          carregar(e, true);
+          dados = r.dados;
+          desenhar();
+          msg("resultado-publicar", "aviso", "Alterações não publicadas da última vez foram recuperadas.");
+        } else {
+          carregar(e, false);
+        }
+      });
+    });
+  }
+  function salvarRascunho() { api().salvar_rascunho({ rev_base: base ? base.rev : null, dados: dados }); }
+
+  $("escolher-pasta").addEventListener("click", function () {
+    if (temMudancas() && !confirm("Há alterações não publicadas. Trocar de pasta e perdê-las?")) return;
+    api().escolher_pasta().then(function (e) { carregar(e, false); salvarRascunho(); consultarAtualizacao(); });
+  });
+  $("recarregar").addEventListener("click", function () {
+    if (temMudancas() && !confirm("Há alterações não publicadas. Recarregar a lista da pasta e perdê-las?")) return;
+    api().estado().then(function (e) { carregar(e, false); salvarRascunho(); });
+  });
+  function importar() {
+    if (temMudancas() && !confirm("Há alterações não publicadas. Trocar pela lista importada?")) return;
+    api().importar().then(function (r) {
+      if (!r) return;
+      if (r.erro) { alert(r.erro); return; }
+      dados = r.dados;
+      mudou();
+      msg("resultado-publicar", "aviso", "Lista importada (rev. " + dados.rev + "). Confira e publique.");
+    });
+  }
+  $("importar").addEventListener("click", importar);
+  $("importar2").addEventListener("click", importar);
+
+  /* ---------- atualização do programa ---------- */
+  function consultarAtualizacao() {
+    $("estado-atualizacao").textContent = "Consultando o GitHub…";
+    $("atualizar").disabled = true;
+    api().situacao_atualizacao().then(function (s) {
+      var partes = ["Este editor: v" + s.editor, "Pasta da rede: " + (s.pasta ? "v" + s.pasta : (s.tem_exe ? "versão antiga" : "não instalado"))];
+      if (s.ultima) partes.push("Última no GitHub: v" + s.ultima.versao + (s.ultima.data ? " (" + dataBR(s.ultima.data) + ")" : ""));
+      var e = $("estado-atualizacao");
+      e.innerHTML = "";
+      e.appendChild(el("div", { texto: partes.join(" · ") }));
+      if (s.erro) e.appendChild(el("div", { "class": "erro", texto: s.erro }));
+      else if (!s.ha_nova) e.appendChild(el("div", { "class": "sucesso", texto: "Tudo na última versão." }));
+      else e.appendChild(el("div", { "class": "aviso", texto: "Há uma versão nova para instalar." }));
+      var n = $("notas");
+      n.textContent = s.ultima && s.ha_nova ? s.ultima.notas : "";
+      n.classList.toggle("oculto", !n.textContent);
+      $("atualizar").disabled = !s.ha_nova || !est || !est.pasta_ok;
+      $("atualizar").title = est && est.pasta_ok ? "" : "Escolha a pasta da rede primeiro.";
+    }, function (err) { $("estado-atualizacao").textContent = "Falha ao consultar: " + err; });
+  }
+  $("consultar").addEventListener("click", consultarAtualizacao);
+  $("atualizar").addEventListener("click", function () {
+    if (!confirm("Baixar a última versão do GitHub e atualizar o programa na pasta da rede e este editor?")) return;
+    $("atualizar").disabled = true;
+    msg("resultado-atualizacao", "aviso", "Baixando e instalando… não feche o editor.");
+    api().instalar_atualizacao().then(function (r) {
+      var c = $("resultado-atualizacao");
+      c.innerHTML = "";
+      var ul = el("ul");
+      r.mensagens.forEach(function (m) { ul.appendChild(el("li", { texto: m })); });
+      c.appendChild(el("div", { "class": r.ok ? "sucesso" : "erro" }, [r.ok ? "Atualização instalada." : "A atualização não terminou.", ul]));
+      consultarAtualizacao();
+    });
+  });
+
+  /* ---------- mudanças ---------- */
+  function mapaTermos(d) {
+    var m = {};
+    (d ? d.grupos : []).forEach(function (g) { (g.termos || []).forEach(function (t, i) { m[t.id] = { t: t, g: g, i: i }; }); });
+    return m;
+  }
+  function listarMudancas() {
+    if (!dados) return [];
+    if (!base) return ["Primeira publicação da lista nesta pasta (rev. " + dados.rev + ")."];
+    var out = [], a = mapaTermos(base), b = mapaTermos(dados);
+    Object.keys(b).forEach(function (id) {
+      var n = b[id], v = a[id];
+      if (!v) { out.push("Novo termo em " + n.g.nome + ": " + n.t.texto + (n.t.ativo ? "" : " (inativo)")); return; }
+      if (v.t.texto !== n.t.texto) out.push("Renomeado: " + v.t.texto + " → " + n.t.texto);
+      if (v.t.ativo !== n.t.ativo) out.push((n.t.ativo ? "Reativado: " : "Inativado: ") + n.t.texto);
+      if (v.g.id !== n.g.id) out.push("Movido: " + n.t.texto + " de " + v.g.nome + " para " + n.g.nome);
+      else if (v.i !== n.i) out.push("Ordem alterada: " + n.t.texto);
+    });
+    Object.keys(a).forEach(function (id) { if (!b[id]) out.push("Excluído: " + a[id].t.texto); });
+    dados.grupos.forEach(function (g) {
+      var v = base.grupos.filter(function (x) { return x.id === g.id; })[0];
+      if (!v) return;
+      if (v.nome !== g.nome) out.push("Grupo renomeado: " + v.nome + " → " + g.nome);
+      if (g.tipo === "cotas" && v.modelo !== g.modelo) out.push("Modelo de " + g.nome + ": " + v.modelo + " → " + g.modelo);
+    });
+    ["ok", "limpeza", "reclass"].forEach(function (k) {
+      if (base.textos[k] !== dados.textos[k]) out.push("Texto fixo: " + base.textos[k] + " → " + dados.textos[k]);
+    });
+    return out;
+  }
+  function temMudancas() { return !!dados && JSON.stringify(base) !== JSON.stringify(dados); }
+  function mudou() { salvarRascunho(); desenhar(); }
+
+  /* ---------- tela de edição ---------- */
+  function novoId() { return "t" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  function maiusculo(s) { return String(s || "").replace(/\s+/g, " ").trim().toUpperCase(); }
+
+  function desenhar() {
+    $("cab").textContent = base ? "Lista publicada: rev. " + base.rev + " de " + dataBR(base.data) : "";
+    var temPasta = est && est.pasta_ok;
+    $("sem-lista").classList.toggle("oculto", !temPasta || !!dados);
+    $("edicao").classList.toggle("oculto", !dados);
+    if (!dados) return;
+
+    var tx = $("textos");
+    tx.innerHTML = "";
+    [["ok", "Peça sem defeito"], ["limpeza", "Limpeza"], ["reclass", "Reclassificação ({C} = código digitado)"]].forEach(function (p) {
+      tx.appendChild(el("label", {}, [p[1] + ": ", el("input", { type: "text", value: dados.textos[p[0]], onchange: function () {
+        dados.textos[p[0]] = p[0] === "reclass" ? this.value.trim() : maiusculo(this.value); mudou(); } })]));
+    });
+
+    var cont = $("grupos");
+    cont.innerHTML = "";
+    var termosBase = mapaTermos(base);
+    dados.grupos.forEach(function (g) {
+      var caixa = el("div", { "class": "grupo " + g.classe });
+      caixa.appendChild(el("div", { "class": "grupo-topo" }, [
+        el("span", { "class": "classe", texto: g.classe }),
+        el("input", { type: "text", value: g.nome, title: "Nome do grupo (aparece na tela da inspetora)",
+                      onchange: function () { g.nome = this.value.trim(); mudou(); } })
+      ]));
+      if (g.tipo === "cotas") {
+        caixa.appendChild(el("label", {}, ["Modelo do texto ({L} = letras marcadas): ",
+          el("input", { type: "text", value: g.modelo, style: "width:220px;text-transform:uppercase", onchange: function () {
+            g.modelo = maiusculo(this.value); mudou(); } })]));
+        caixa.appendChild(el("div", { "class": "suave", texto: "Exemplo: " + g.modelo.replace("{L}", "A, C") + ". Letras de A a Z." }));
+        cont.appendChild(caixa);
+        return;
+      }
+      var tabela = el("table");
+      g.termos.forEach(function (t, i) {
+        var v = termosBase[t.id];
+        var cls = !t.ativo ? "inativo" : !base ? "" : !v ? "novo" : (v.t.texto !== t.texto || v.g.id !== g.id) ? "alterado" : "";
+        var mover = el("select", { title: "Mover para outro grupo", onchange: function () {
+          var destino = dados.grupos.filter(function (x) { return x.id === this.value; }, this)[0];
+          g.termos.splice(i, 1); destino.termos.push(t); mudou(); } });
+        dados.grupos.forEach(function (o) {
+          if (o.tipo !== "termos") return;
+          var op = el("option", { value: o.id, texto: o.classe + " · " + o.nome });
+          if (o.id === g.id) op.selected = true;
+          mover.appendChild(op);
+        });
+        tabela.appendChild(el("tr", { "class": cls }, [
+          el("td", { "class": "txt" }, [el("input", { type: "text", value: t.texto, onchange: function () { t.texto = maiusculo(this.value); mudou(); } })]),
+          el("td", {}, [el("label", { title: "Termo inativo não aparece para as inspetoras" }, [
+            el("input", { type: "checkbox", checked: t.ativo, onchange: function () { t.ativo = this.checked; mudou(); } }), " ativo"])]),
+          el("td", {}, [el("button", { "class": "mini", type: "button", title: "Subir", disabled: i === 0,
+                                       onclick: function () { g.termos.splice(i - 1, 0, g.termos.splice(i, 1)[0]); mudou(); } }, ["↑"])]),
+          el("td", {}, [el("button", { "class": "mini", type: "button", title: "Descer", disabled: i === g.termos.length - 1,
+                                       onclick: function () { g.termos.splice(i + 1, 0, g.termos.splice(i, 1)[0]); mudou(); } }, ["↓"])]),
+          el("td", {}, [mover]),
+          el("td", {}, [v ? el("span") : el("button", { "class": "mini", type: "button", title: "Excluir (só termos ainda não publicados; os publicados se inativam)",
+                                                       onclick: function () { g.termos.splice(i, 1); mudou(); } }, ["✕"])])
+        ]));
+      });
+      caixa.appendChild(tabela);
+      var novo = el("input", { type: "text", placeholder: "Novo termo", "data-add": g.id });
+      function adicionar() {
+        var texto = maiusculo(novo.value);
+        if (!texto) return;
+        g.termos.push({ id: novoId(), texto: texto, ativo: true });
+        mudou();
+        var campo = document.querySelector('input[data-add="' + g.id + '"]');
+        if (campo) campo.focus();
+      }
+      novo.addEventListener("keydown", function (ev) { if (ev.key === "Enter") adicionar(); });
+      caixa.appendChild(el("div", { "class": "add" }, [novo, el("button", { "class": "btn sec", type: "button", onclick: adicionar }, ["Adicionar"])]));
+      cont.appendChild(caixa);
+    });
+
+    var erros = Regras.validar(dados), ce = $("erros");
+    ce.innerHTML = "";
+    erros.forEach(function (e) { ce.appendChild(el("div", { "class": "erro", texto: e })); });
+    var mud = listarMudancas(), ul = $("mudancas");
+    ul.innerHTML = "";
+    if (!mud.length) ul.appendChild(el("li", { "class": "suave", texto: "Nenhuma." }));
+    mud.forEach(function (m) { ul.appendChild(el("li", { texto: m })); });
+    $("publicar").disabled = !!erros.length || !mud.length || !temPasta;
+    $("descartar").disabled = !temMudancas();
+    var hl = $("historico");
+    hl.innerHTML = "";
+    ((base || dados).historico || []).slice().reverse().forEach(function (h) {
+      hl.appendChild(el("li", { texto: "rev. " + h.rev + " — " + dataBR(h.data) + " — " + h.nota }));
+    });
+  }
+
+  /* ---------- publicar ---------- */
+  $("publicar").addEventListener("click", function () {
+    var nota = $("nota").value.trim();
+    if (!nota) { alert("Escreva a descrição da alteração."); $("nota").focus(); return; }
+    var nova = copia(dados);
+    nova.data = hoje();
+    if (base) {
+      nova.rev = base.rev + 1;
+      nova.historico = (base.historico || []).concat([{ rev: nova.rev, data: nova.data, nota: nota }]);
+    } else {
+      nova.historico = [{ rev: nova.rev, data: nova.data, nota: nota }];
+    }
+    api().publicar(nova, base ? base.rev : null).then(function (r) {
+      if (r.erro) { msg("resultado-publicar", "erro", r.erro); return; }
+      est.lista = copia(nova);
+      $("nota").value = "";
+      carregar(est, false);
+      salvarRascunho();
+      msg("resultado-publicar", "sucesso", "Rev. " + r.rev + " publicada. Quem estiver com o classificador aberto vê o aviso para carregar a lista nova.");
+    });
+  });
+
+  $("previa").addEventListener("click", function () {
+    var d = copia(dados); d.rev = base ? base.rev + 1 : d.rev; d.data = hoje();
+    api().previa(d);
+  });
+
+  $("descartar").addEventListener("click", function () {
+    if (!confirm("Descartar todas as alterações não publicadas?")) return;
+    dados = copia(base); mudou();
+    msg("resultado-publicar", "", "");
+  });
+
+  /* ---------- início ---------- */
+  function iniciar() { recarregar().then(consultarAtualizacao); }
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.estado) iniciar();
+  else window.addEventListener("pywebviewready", iniciar, { once: true });
+})();
+</script>
+</body>
+</html>

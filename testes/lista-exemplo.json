@@ -1,0 +1,155 @@
+{
+ "formato": 1,
+ "rev": 3,
+ "data": "2026-01-10",
+ "historico": [
+  {
+   "rev": 3,
+   "data": "2026-01-10",
+   "nota": "Lista de exemplo para os testes"
+  }
+ ],
+ "textos": {
+  "ok": "OK",
+  "limpeza": "LIMPEZA",
+  "reclass": "RECLASSIFICADO COMO {C}"
+ },
+ "grupos": [
+  {
+   "id": "acabamento",
+   "nome": "Acabamento",
+   "classe": "B",
+   "tipo": "termos",
+   "termos": [
+    {
+     "id": "acabamento1",
+     "texto": "ACABAMENTO GERAL",
+     "ativo": true
+    },
+    {
+     "id": "acabamento2",
+     "texto": "ACABAMENTO BRILHANTE",
+     "ativo": true
+    },
+    {
+     "id": "acabamento3",
+     "texto": "ACABAMENTO FOSCO",
+     "ativo": true
+    },
+    {
+     "id": "acabamento4",
+     "texto": "ACABAMENTO DO CABO",
+     "ativo": true
+    }
+   ]
+  },
+  {
+   "id": "ponta",
+   "nome": "Ponta e ajustes",
+   "classe": "B",
+   "tipo": "termos",
+   "termos": [
+    {
+     "id": "ponta1",
+     "texto": "AFIAÇÃO",
+     "ativo": true
+    },
+    {
+     "id": "ponta2",
+     "texto": "ALINHAR PONTA",
+     "ativo": true
+    },
+    {
+     "id": "ponta3",
+     "texto": "FECHAR PONTA",
+     "ativo": true
+    },
+    {
+     "id": "ponta4",
+     "texto": "REGULAGEM",
+     "ativo": true
+    }
+   ]
+  },
+  {
+   "id": "retrabalho",
+   "nome": "Retrabalho",
+   "classe": "C",
+   "tipo": "termos",
+   "termos": [
+    {
+     "id": "retrabalho1",
+     "texto": "CORRIGIR ÂNGULO",
+     "ativo": true
+    },
+    {
+     "id": "retrabalho2",
+     "texto": "CORRIGIR CURVATURA",
+     "ativo": true
+    },
+    {
+     "id": "retrabalho3",
+     "texto": "SOLDAR TRINCA",
+     "ativo": true
+    },
+    {
+     "id": "retrabalho4",
+     "texto": "ALIVIAR PESO",
+     "ativo": true
+    },
+    {
+     "id": "retrabalho5",
+     "texto": "AJUSTAR ENCAIXE",
+     "ativo": true
+    }
+   ]
+  },
+  {
+   "id": "corrigir_cota",
+   "nome": "Corrigir cota",
+   "classe": "C",
+   "tipo": "cotas",
+   "modelo": "CORRIGIR COTA {L}"
+  },
+  {
+   "id": "defeitos",
+   "nome": "Defeitos",
+   "classe": "D",
+   "tipo": "termos",
+   "termos": [
+    {
+     "id": "defeitos1",
+     "texto": "PEÇA QUEBRADA",
+     "ativo": true
+    },
+    {
+     "id": "defeitos2",
+     "texto": "PEÇA DANIFICADA",
+     "ativo": true
+    },
+    {
+     "id": "defeitos3",
+     "texto": "TRINCAS",
+     "ativo": true
+    },
+    {
+     "id": "defeitos4",
+     "texto": "UNIDADES FALTANDO",
+     "ativo": true
+    },
+    {
+     "id": "defeitos5",
+     "texto": "SINO",
+     "ativo": true
+    }
+   ]
+  },
+  {
+   "id": "refugo_cota",
+   "nome": "Refugo de cota",
+   "classe": "D",
+   "tipo": "cotas",
+   "modelo": "COTA {L} REFUGADA"
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+# Quando o main recebe uma VERSAO (cqr/__init__.py) que ainda não tem Release, monta os programas do Windows,
+# confere e publica a versão vX.YY. O botão "Carregar nova atualização" do Editor CQR baixa o pacote publicado aqui.
+name: Publicar versão
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    outputs:
+      versao: ${{ steps.v.outputs.versao }}
+      nova: ${{ steps.v.outputs.nova }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(python3 -c "import cqr; print(cqr.VERSAO)")
+          echo "versao=$v" >> "$GITHUB_OUTPUT"
+          if gh release view "v$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "nova=false" >> "$GITHUB_OUTPUT"; echo "v$v já publicada"
+          else
+            echo "nova=true" >> "$GITHUB_OUTPUT"; echo "v$v será publicada"
+          fi
+  windows:
+    needs: verificar
+    if: needs.verificar.outputs.nova == 'true'
+    runs-on: windows-latest
+    env:
+      VERSAO: v${{ needs.verificar.outputs.versao }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Dependências
+        run: pip install -r requirements.txt pyinstaller
+      - name: Telas e testes
+        run: |
+          python ferramentas/build.py
+          python testes/test_python.py
+      - name: Programas (.exe)
+        run: |
+          pyinstaller --noconfirm --onefile --windowed --name "Classificador CQR" --icon ferramentas/icone.ico --add-data "build/classificador.html;." app_classificador.py
+          pyinstaller --noconfirm --onefile --windowed --name "Editor CQR" --icon ferramentas/icone.ico --add-data "build/editor.html;." --add-data "build/classificador.html;." --hidden-import openpyxl app_editor.py
+      - name: Conferir os .exe
+        shell: pwsh
+        run: |
+          foreach ($exe in "dist/Classificador CQR.exe", "dist/Editor CQR.exe") {
+            $p = Start-Process -FilePath $exe -ArgumentList "--verificar" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "$exe --verificar terminou com código $($p.ExitCode)" }
+            "$exe ok"
+          }
+      - name: Pacote
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force pacote/app | Out-Null
+          Copy-Item "dist/Classificador CQR.exe", "dist/Editor CQR.exe" pacote/
+          Copy-Item build/classificador.html pacote/app/
+          Copy-Item build/versao.json pacote/
+          Compress-Archive -Path pacote/* -DestinationPath classificador-cqr.zip -Force
+      - name: Publicar a versão
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python ferramentas/notas.py "$VERSAO" > notas.txt
+          gh release create "$VERSAO" classificador-cqr.zip "dist/Editor CQR.exe" --target "$GITHUB_SHA" --title "Classificador CQR $VERSAO" --notes-file notas.txt

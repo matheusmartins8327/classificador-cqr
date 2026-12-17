@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Classificador CQR</title>
+<style>
+  :root { --b: #e9b500; --b-claro: #fff4c7; --c: #ea7a12; --c-claro: #ffe4cc; --d: #d42f2f; --d-claro: #fbdcdc;
+          --a: #2e9b4e; --borda: #d5dbe2; --texto: #1d2733; --suave: #5c6b7a; --fundo: #eef1f5; --azul: #1f3b57; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; font-family: "Segoe UI", Arial, sans-serif; color: var(--texto); background: var(--fundo); font-size: 14px;
+         display: flex; flex-direction: column; }
+  button { font: inherit; cursor: pointer; }
+
+  /* barra de cima: título, limpeza, reclassificação, busca */
+  #barra { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: var(--azul); color: #fff; flex-wrap: wrap; }
+  #barra h1 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.1; }
+  #barra .rev { display: block; font-size: 11px; font-weight: 400; opacity: .8; }
+  #barra label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  #barra input[type=text], #barra input[type=search] { font: inherit; padding: 5px 8px; border: 0; border-radius: 5px; width: 180px; }
+  #reclass { text-transform: uppercase; }
+  #reclass::placeholder { text-transform: none; }
+  #busca { width: 240px !important; }
+  #btn-limpeza { border: 2px solid #fff; background: transparent; color: #fff; border-radius: 5px; padding: 4px 12px; font-weight: 600; }
+  #btn-limpeza[aria-pressed="true"] { background: var(--a); border-color: var(--a); }
+  .espaco { flex: 1; }
+  #btn-atualizar { border: 0; background: #ffd84d; color: #3a2c00; border-radius: 5px; padding: 5px 12px; font-weight: 700; }
+  #btn-hist { border: 1px solid rgba(255,255,255,.6); background: transparent; color: #fff; border-radius: 5px; padding: 4px 10px; font-size: 13px; }
+
+  /* resultado */
+  #resultado { display: flex; align-items: stretch; gap: 10px; padding: 8px 12px; background: #fff; border-bottom: 1px solid var(--borda); }
+  .texto-caixa { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #texto { flex: 1; width: 100%; min-height: 46px; resize: none; font: 600 15px "Segoe UI", Arial, sans-serif; padding: 6px 10px;
+           border: 2px solid var(--borda); border-radius: 6px; background: #fafbfc; color: var(--texto); }
+  .info { font-size: 11px; color: var(--suave); margin-top: 2px; }
+  .classe-caixa { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .classe-caixa .rotulo { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); }
+  #classe { width: 56px; height: 50px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+            font: 700 32px "Segoe UI", Arial, sans-serif; color: #fff; background: var(--a); }
+  #classe.B { background: var(--b); color: #3a2c00; } #classe.C { background: var(--c); } #classe.D { background: var(--d); }
+  .acoes { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+  .btn { border: 1px solid var(--azul); background: var(--azul); color: #fff; border-radius: 6px; padding: 7px 16px; font-weight: 600; }
+  .btn:hover { background: #2b5279; }
+  .btn.sec { background: #fff; color: var(--azul); }
+  .btn.sec:hover { background: #eef3f8; }
+  #copiar-texto { min-width: 150px; padding: 10px 16px; font-size: 15px; }
+  #copiar-texto.ok { background: var(--a); border-color: var(--a); }
+
+  /* colunas de defeitos */
+  #grupos { flex: 1; min-height: 0; display: grid; gap: 8px; padding: 8px 12px 10px; }
+  #grupos.desligado { opacity: .3; pointer-events: none; }
+  .coluna { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+  .grupo { background: #fff; border: 1px solid var(--borda); border-radius: 7px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+  .grupo.lista { flex: 1; }
+  .grupo h2 { margin: 0; font-size: 13px; padding: 5px 8px; display: flex; align-items: center; gap: 6px; color: #fff; }
+  .grupo.B h2 { background: var(--b); color: #3a2c00; } .grupo.C h2 { background: var(--c); } .grupo.D h2 { background: var(--d); }
+  .grupo h2 .letra-cat { background: rgba(255,255,255,.35); border-radius: 3px; padding: 0 5px; font-weight: 700; }
+  .grupo h2 .qtd { margin-left: auto; background: rgba(0,0,0,.18); border-radius: 9px; padding: 0 7px; font-size: 12px; }
+  .grupo h2 .qtd:empty { display: none; }
+  .termos { overflow-y: auto; flex: 1; padding: 2px 0; display: grid; grid-auto-flow: column; align-content: start; column-gap: 0; }
+  .termo { display: block; width: 100%; text-align: left; border: 0; border-left: 4px solid transparent; background: #fff;
+           padding: calc(var(--fonte, 12.5px) * .24) 8px; font-size: var(--fonte, 12.5px); line-height: 1.25; border-bottom: 1px solid #f0f2f5; }
+  .termo:hover { background: #f2f6fa; }
+  .B .termo[aria-pressed="true"] { background: var(--b-claro); border-left-color: var(--b); font-weight: 700; }
+  .C .termo[aria-pressed="true"] { background: var(--c-claro); border-left-color: var(--c); font-weight: 700; }
+  .D .termo[aria-pressed="true"] { background: var(--d-claro); border-left-color: var(--d); font-weight: 700; }
+  .termo[aria-pressed="true"]::after { content: " ✓"; }
+  .buscando .termo { opacity: .25; }
+  .buscando .termo.achado { opacity: 1; outline: 2px solid #3b82c4; outline-offset: -2px; }
+  .letras { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 6px; }
+  .letra { border: 1px solid var(--borda); background: #fff; border-radius: 4px; padding: 4px 0; font-weight: 700; font-size: 13px; }
+  .letra:hover { background: #f2f6fa; }
+  .B .letra[aria-pressed="true"] { background: var(--b); border-color: var(--b); color: #3a2c00; }
+  .C .letra[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #fff; }
+  .D .letra[aria-pressed="true"] { background: var(--d); border-color: var(--d); color: #fff; }
+  .buscando .letras { opacity: .25; }
+
+  /* aviso passageiro e histórico */
+  #aviso { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: #1d2733; color: #fff; padding: 9px 16px;
+           border-radius: 7px; font-size: 14px; box-shadow: 0 4px 14px rgba(0,0,0,.25); z-index: 20; max-width: 90vw; }
+  #historico { position: fixed; right: 12px; top: 44px; width: min(640px, 94vw); max-height: 70vh; overflow: auto; background: #fff;
+               border: 1px solid var(--borda); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.2); padding: 10px 14px; z-index: 15; }
+  #historico h3 { margin: 0 0 6px; font-size: 14px; }
+  #historico ol { margin: 0; padding-left: 20px; }
+  #historico li { margin: 5px 0; font-size: 13px; }
+  #historico li button { margin-left: 6px; font-size: 12px; padding: 1px 8px; }
+  .hora { color: var(--suave); }
+  .oculto { display: none !important; }
+  @media (max-width: 1100px) { #grupos { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } body { height: auto; } }
+</style>
+</head>
+<body>
+<div id="barra">
+  <h1>Classificador CQR <span class="rev" id="rev"></span></h1>
+  <button id="btn-limpeza" type="button" aria-pressed="false" title="Limpeza substitui todo o texto por LIMPEZA">Limpeza</button>
+  <label>Reclassificado como <input type="text" id="reclass" placeholder="Ex.: XY.123.45" autocomplete="off" spellcheck="false"></label>
+  <label>Buscar <input type="search" id="busca" placeholder="Parte do defeito + Enter" autocomplete="off"></label>
+  <span class="espaco"></span>
+  <button id="btn-atualizar" type="button" class="oculto"></button>
+  <button id="btn-hist" type="button">Últimos copiados</button>
+</div>
+
+<section id="resultado" aria-live="polite">
+  <div class="texto-caixa">
+    <textarea id="texto" readonly aria-label="Texto para o MEGA"></textarea>
+    <div class="info" id="contador"></div>
+  </div>
+  <div class="classe-caixa">
+    <span class="rotulo">Classificação</span>
+    <div id="classe">A</div>
+  </div>
+  <div class="acoes">
+    <button class="btn" id="copiar-texto" type="button">Copiar texto</button>
+    <button class="btn sec" id="nova" type="button">Nova peça</button>
+  </div>
+</section>
+
+<main id="grupos"></main>
+
+<div id="aviso" class="oculto" role="status"></div>
+<div id="historico" class="oculto">
+  <h3>Últimos textos copiados neste computador</h3>
+  <ol id="lista-historico"></ol>
+</div>
+
+<script id="dados-cqr" type="application/json">@DADOS@</script>
+<script>
+/*@APP@*/
+/*@REGRAS@*/
+(function () {
+  var dados = JSON.parse(document.getElementById("dados-cqr").textContent);
+  var sel = Regras.selecaoVazia();
+  var CHAVE_HIST = "cqr-classificador-historico";
+  var CFG = window.CQR || { app: false, versao: "" };
+  // no programa (Windows), a janela conversa com o Python por window.pywebview.api
+  function api() { return window.pywebview && window.pywebview.api; }
+  function quandoApi(cb) { if (api()) cb(); else window.addEventListener("pywebviewready", cb, { once: true }); }
+  var $ = function (id) { return document.getElementById(id); };
+
+  function dataBR(iso) { var p = String(iso).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : iso; }
+  $("rev").textContent = "Lista rev. " + dados.rev + " de " + dataBR(dados.data) + (CFG.versao ? " · programa v" + CFG.versao : "");
+  document.title = "Classificador CQR — rev. " + dados.rev;
+
+  function el(tag, attrs, filhos) {
+    var e = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "texto") e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]);
+    });
+    (filhos || []).forEach(function (f) { e.appendChild(typeof f === "string" ? document.createTextNode(f) : f); });
+    return e;
+  }
+
+  /* ---------- montagem: uma coluna por grupo de termos; as cotas juntas na última coluna ---------- */
+  var botoesTermo = [], contadores = {};
+  function cabecalho(g) {
+    var qtd = el("span", { "class": "qtd" });
+    contadores[g.id] = qtd;
+    return el("h2", {}, [el("span", { "class": "letra-cat", texto: g.classe }), g.nome, qtd]);
+  }
+  var colunaCotas = null, nColunas = 0;
+  dados.grupos.forEach(function (g) {
+    var caixa = el("section", { "class": "grupo " + g.classe + (g.tipo === "cotas" ? "" : " lista"), "data-grupo": g.id }, [cabecalho(g)]);
+    if (g.tipo === "cotas") {
+      var grade = el("div", { "class": "letras" });
+      Regras.LETRAS.forEach(function (l) {
+        grade.appendChild(el("button", { type: "button", "class": "letra", "aria-pressed": "false", "data-grupo": g.id, "data-letra": l,
+                                         title: g.modelo.replace("{L}", l), texto: l }));
+      });
+      caixa.appendChild(grade);
+      if (!colunaCotas) { colunaCotas = el("div", { "class": "coluna cotas" }); nColunas++; }
+      colunaCotas.appendChild(caixa);
+    } else {
+      var lista = el("div", { "class": "termos" });
+      g.termos.filter(function (t) { return t.ativo; }).forEach(function (t) {
+        var b = el("button", { type: "button", "class": "termo", "aria-pressed": "false", "data-termo": t.id, texto: t.texto });
+        lista.appendChild(b);
+        botoesTermo.push({ botao: b, chave: Regras.normalizar(t.texto) });
+      });
+      caixa.appendChild(lista);
+      $("grupos").appendChild(el("div", { "class": "coluna" }, [caixa]));
+      nColunas++;
+    }
+  });
+  if (colunaCotas) $("grupos").appendChild(colunaCotas);
+
+  /* distribui o espaço: grupo com muitos termos ganha mais de uma coluna, para nada precisar rolar */
+  var gruposLista = [].slice.call(document.querySelectorAll(".grupo.lista"));
+  var largo = window.matchMedia("(max-width: 1100px)");
+  function aplicarColunas(cols) {
+    $("grupos").style.gridTemplateColumns = largo.matches ? "" :
+      cols.map(function (c) { return "minmax(0, " + c + "fr)"; }).join(" ") + (colunaCotas ? " 230px" : "");
+    gruposLista.forEach(function (caixa, i) {
+      var lista = caixa.querySelector(".termos"), n = lista.children.length;
+      lista.style.gridTemplateColumns = "repeat(" + cols[i] + ", minmax(0, 1fr))";
+      lista.style.gridTemplateRows = "repeat(" + Math.ceil(n / cols[i]) + ", auto)";
+    });
+  }
+  function transborda(caixa) { var l = caixa.querySelector(".termos"); return l.scrollHeight > l.clientHeight + 1; }
+  /* em tela grande, letra maior; em tela pequena, letra menor e mais colunas */
+  var TAMANHOS = [17, 16, 15, 14, 13, 12.5];
+  function ajustarLayout() {
+    for (var i = 0; i < TAMANHOS.length; i++) {
+      document.documentElement.style.setProperty("--fonte", TAMANHOS[i] + "px");
+      var cols = distribuir();
+      var extras = cols.reduce(function (a, c) { return a + c - 1; }, 0);
+      var sobra = gruposLista.some(transborda);
+      if (!sobra && extras === 0) return;
+      if (i === TAMANHOS.length - 1) return;
+    }
+  }
+  function distribuir() {
+    var cols = gruposLista.map(function () { return 1; });
+    aplicarColunas(cols);
+    for (var volta = 0; volta < 6; volta++) {
+      var mudou = false;
+      gruposLista.forEach(function (caixa, i) {
+        if (transborda(caixa) && cols[i] < 4) { cols[i]++; mudou = true; }
+      });
+      if (!mudou) break;
+      aplicarColunas(cols);
+    }
+    return cols;
+  }
+  ajustarLayout();
+  var timerLayout = null;
+  window.addEventListener("resize", function () { clearTimeout(timerLayout); timerLayout = setTimeout(ajustarLayout, 120); });
+
+  /* ---------- seleção ---------- */
+  function nomeGrupo(id) { return dados.grupos.filter(function (x) { return x.id === id; })[0].nome; }
+  $("grupos").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button");
+    if (!b || sel.limpeza) return;
+    if (b.dataset.termo) {
+      var id = b.dataset.termo;
+      if (sel.termos[id]) delete sel.termos[id]; else sel.termos[id] = true;
+    } else if (b.dataset.letra) {
+      var g = b.dataset.grupo, l = b.dataset.letra;
+      sel.cotas[g] = sel.cotas[g] || {};
+      if (sel.cotas[g][l]) {
+        delete sel.cotas[g][l];
+      } else {
+        sel.cotas[g][l] = true;
+        // a mesma cota não pode estar em dois grupos (corrigir e refugo)
+        dados.grupos.forEach(function (o) {
+          if (o.tipo === "cotas" && o.id !== g && sel.cotas[o.id] && sel.cotas[o.id][l]) {
+            delete sel.cotas[o.id][l];
+            avisar("A cota " + l + " saiu de \"" + o.nome + "\" porque foi marcada em \"" + nomeGrupo(g) + "\".");
+          }
+        });
+      }
+    }
+    atualizar();
+  });
+
+  $("btn-limpeza").addEventListener("click", function () {
+    if (!sel.limpeza && temDefeito()) {
+      if (!confirm("Limpeza substitui todo o texto por \"" + dados.textos.limpeza + "\".\nOs defeitos e a reclassificação marcados serão desmarcados. Continuar?")) return;
+      sel = Regras.selecaoVazia();
+      $("reclass").value = "";
+    }
+    sel.limpeza = !sel.limpeza;
+    atualizar();
+  });
+
+  $("reclass").addEventListener("input", function () { sel.reclass = this.value; atualizar(); });
+
+  /* busca: destaca os termos achados sem tirar nada do lugar */
+  function achados() { return botoesTermo.filter(function (x) { return x.botao.classList.contains("achado"); }); }
+  $("busca").addEventListener("input", function () {
+    var q = Regras.normalizar(this.value);
+    $("grupos").classList.toggle("buscando", q !== "");
+    var primeiro = null;
+    botoesTermo.forEach(function (x) {
+      var ok = q !== "" && x.chave.indexOf(q) >= 0;
+      x.botao.classList.toggle("achado", ok);
+      if (ok && !primeiro) primeiro = x.botao;
+    });
+    if (primeiro) primeiro.scrollIntoView({ block: "nearest" });
+  });
+  function limparBusca() { $("busca").value = ""; $("busca").dispatchEvent(new Event("input")); }
+  $("busca").addEventListener("keydown", function (ev) {
+    if (ev.key === "Escape") limparBusca();
+    if (ev.key === "Enter") {
+      var a = achados();
+      if (a.length === 1) { a[0].botao.click(); limparBusca(); }
+      else if (a.length > 1) avisar(a.length + " termos com \"" + this.value + "\": continue digitando ou clique no certo.");
+    }
+  });
+
+  function temDefeito() {
+    if (Object.keys(sel.termos).length || String(sel.reclass).trim()) return true;
+    return Object.keys(sel.cotas).some(function (g) { return Object.keys(sel.cotas[g]).length; });
+  }
+
+  /* ---------- resultado ---------- */
+  var ultimo = null, copiado = false;
+  function atualizar() {
+    var r = Regras.montar(dados, sel);
+    if (!ultimo || ultimo.texto !== r.texto || ultimo.classe !== r.classe) copiado = false;
+    ultimo = r;
+    $("texto").value = r.texto;
+    $("contador").textContent = r.texto.length + " caracteres";
+    $("classe").textContent = r.classe;
+    $("classe").className = r.classe;
+    document.querySelectorAll(".termo").forEach(function (b) { b.setAttribute("aria-pressed", sel.termos[b.dataset.termo] ? "true" : "false"); });
+    document.querySelectorAll(".letra").forEach(function (b) {
+      var g = sel.cotas[b.dataset.grupo] || {};
+      b.setAttribute("aria-pressed", g[b.dataset.letra] ? "true" : "false");
+    });
+    dados.grupos.forEach(function (g) {
+      var n = g.tipo === "cotas" ? Object.keys(sel.cotas[g.id] || {}).length
+            : g.termos.filter(function (t) { return t.ativo && sel.termos[t.id]; }).length;
+      contadores[g.id].textContent = n ? String(n) : "";
+    });
+    $("grupos").classList.toggle("desligado", sel.limpeza);
+    $("reclass").disabled = sel.limpeza;
+    $("btn-limpeza").setAttribute("aria-pressed", sel.limpeza ? "true" : "false");
+    $("copiar-texto").textContent = copiado ? "Texto copiado ✓" : "Copiar texto";
+    $("copiar-texto").classList.toggle("ok", copiado);
+  }
+
+  var timerAviso = null;
+  function avisar(msg) {
+    $("aviso").textContent = msg;
+    $("aviso").classList.remove("oculto");
+    clearTimeout(timerAviso);
+    timerAviso = setTimeout(function () { $("aviso").classList.add("oculto"); }, 5000);
+  }
+
+  function copiar(valor) {
+    function alternativo() {
+      var ta = document.createElement("textarea");
+      ta.value = valor; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      document.body.removeChild(ta);
+      return ok ? Promise.resolve() : Promise.reject();
+    }
+    if (CFG.app && api()) return api().copiar(valor).then(function (ok) { return ok ? undefined : alternativo(); }, alternativo);
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(valor).catch(alternativo);
+    return alternativo();
+  }
+  function falhaCopia() { alert("Não foi possível copiar automaticamente. Selecione o texto e use Ctrl+C."); }
+
+  $("copiar-texto").addEventListener("click", function () {
+    var r = ultimo;
+    copiar(r.texto).then(function () { copiado = true; atualizar(); guardarHistorico(r); }, falhaCopia);
+  });
+  $("nova").addEventListener("click", function () {
+    if ((temDefeito() || sel.limpeza) && !copiado && !confirm("O texto desta peça ainda não foi copiado. Limpar mesmo assim?")) return;
+    sel = Regras.selecaoVazia();
+    $("reclass").value = "";
+    limparBusca();
+    atualizar();
+    document.querySelectorAll(".termos").forEach(function (t) { t.scrollTop = 0; });
+    $("busca").focus();
+  });
+
+  /* ---------- histórico (só neste computador: no programa, em %APPDATA%; no navegador, localStorage) ---------- */
+  var historico = [];
+  function lerHistorico() { return historico; }
+  function carregarHistorico() {
+    if (CFG.app) {
+      quandoApi(function () { api().historico().then(function (h) { historico = h || []; mostrarHistorico(); }); });
+    } else {
+      try { historico = JSON.parse(localStorage.getItem(CHAVE_HIST)) || []; } catch (e) { historico = []; }
+    }
+  }
+  function guardarHistorico(r) {
+    var h = historico;
+    if (h.length && h[0].texto === r.texto && h[0].classe === r.classe) return;
+    h.unshift({ quando: new Date().toISOString(), texto: r.texto, classe: r.classe });
+    historico = h.slice(0, 10);
+    if (CFG.app && api()) api().guardar_historico(historico);
+    else { try { localStorage.setItem(CHAVE_HIST, JSON.stringify(historico)); } catch (e) { /* sem armazenamento */ } }
+    mostrarHistorico();
+  }
+  function mostrarHistorico() {
+    var ol = $("lista-historico");
+    ol.innerHTML = "";
+    var h = lerHistorico();
+    if (!h.length) { ol.appendChild(el("li", { texto: "Nada copiado ainda." })); return; }
+    h.forEach(function (item) {
+      var d = new Date(item.quando);
+      var hora = ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + " " +
+                 ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
+      var bt = el("button", { type: "button", "class": "btn sec", texto: "Copiar" });
+      bt.addEventListener("click", function () { copiar(item.texto).then(function () { bt.textContent = "Copiado ✓"; }, falhaCopia); });
+      ol.appendChild(el("li", {}, [el("span", { "class": "hora", texto: hora + " — " }), el("strong", { texto: item.classe + " — " }),
+                                   item.texto, bt]));
+    });
+  }
+  $("btn-hist").addEventListener("click", function (ev) {
+    ev.stopPropagation();
+    mostrarHistorico();
+    $("historico").classList.toggle("oculto");
+  });
+  document.addEventListener("click", function (ev) {
+    if (!$("historico").contains(ev.target)) $("historico").classList.add("oculto");
+  });
+
+  /* ---------- lista ou programa novos publicados na pasta enquanto a janela está aberta ---------- */
+  function conferirPasta() {
+    if (!api()) return;
+    api().situacao().then(function (s) {
+      var novo = [];
+      if (s.rev != null && s.rev !== dados.rev) novo.push("lista rev. " + s.rev);
+      if (s.versao && CFG.versao && s.versao !== CFG.versao) novo.push("programa v" + s.versao);
+      var b = $("btn-atualizar");
+      b.classList.toggle("oculto", !novo.length);
+      b.textContent = "Nova " + novo.join(" e ") + ": clique para carregar";
+    }, function () {});
+  }
+  $("btn-atualizar").addEventListener("click", function () {
+    if ((temDefeito() || sel.limpeza) && !copiado && !confirm("O texto desta peça ainda não foi copiado e a tela vai ser recarregada. Continuar?")) return;
+    api().recarregar();
+  });
+  if (CFG.app) quandoApi(function () { setInterval(conferirPasta, 30000); });
+
+  carregarHistorico();
+  mostrarHistorico();
+  atualizar();
+  $("busca").focus();
+})();
+</script>
+</body>
+</html>

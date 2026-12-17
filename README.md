@@ -1,1 +1,81 @@
-# classificador-cqr
+# Classificador CQR
+
+Programas do Windows para o CQR (Controle de Qualidade de Recebimento) montar o texto padronizado dos defeitos e a
+classificação (A, B, C ou D) que vão para o MEGA. Seguem as mesmas regras de texto da planilha "Padronização de
+comentários CQR", sem a tradução.
+
+| Programa | Onde fica | Quem usa |
+|---|---|---|
+| **Classificador CQR.exe** | Na pasta da rede, junto com a lista (`lista.json`) e a tela (`app/`) | Inspetoras, por um atalho |
+| **Editor CQR.exe** | No computador do administrador | Administrador |
+
+A lista de defeitos não fica neste repositório: ela existe só na pasta da rede, e o editor guarda as revisões
+anteriores em `versoes/`.
+
+## Instalação (uma vez só)
+1. Baixe o **Editor CQR.exe** da [última versão](https://github.com/MatheusQuinelato/classificador-cqr/releases/latest)
+   e guarde numa pasta sua (ex.: Documentos\Classificador CQR). O programa não é assinado digitalmente: na primeira vez
+   o Windows pode mostrar "O Windows protegeu o computador"; clique em **Mais informações → Executar assim mesmo**.
+2. Abra o editor e clique em **Escolher pasta…**, apontando a pasta da rede (deixe-a com leitura para as inspetoras e
+   gravação só para você).
+3. Clique em **Carregar nova atualização**: o editor baixa a versão do GitHub e instala o Classificador na pasta.
+4. Clique em **Importar…** e escolha a planilha "Padronização de comentários CQR" (.xlsx) ou o Classificador antigo
+   (.html). Confira, escreva a descrição e clique em **Publicar na pasta**.
+5. Em cada computador das inspetoras, crie um atalho na área de trabalho para `Classificador CQR.exe` da pasta da rede
+   (botão direito no arquivo → Enviar para → Área de trabalho).
+
+Os programas usam o WebView2 da Microsoft, que já vem no Windows 10 e 11.
+
+## Atualizações
+- **Programa novo**: quando houver uma versão nova no GitHub, o editor mostra "Há uma versão nova para instalar" com o
+  que mudou. Clique em **Carregar nova atualização**: ele atualiza o Classificador na pasta da rede e o próprio editor
+  (feche e abra o editor depois). Se o Classificador.exe estiver aberto em algum computador e o Windows não deixar trocar,
+  o editor avisa; a tela nova já vale, e o .exe é trocado ao clicar de novo quando estiver fechado.
+- **Lista nova**: ao publicar, quem estiver com o classificador aberto vê o botão amarelo "Nova lista rev. X: clique
+  para carregar" (a janela confere a pasta a cada 30 segundos). Quem abrir depois já pega a lista nova.
+
+## Uso pelas inspetoras
+- Tudo numa tela só, sem rolar: uma coluna por grupo, na cor da categoria, com a quantidade marcada no título.
+  Em tela grande a letra cresce; em tela pequena, um grupo comprido se divide em duas colunas.
+- Clique nos defeitos (ou digite parte do nome em **Buscar**: os termos achados ficam destacados no lugar; com um só
+  resultado, **Enter** marca; **Esc** limpa a busca).
+- Cotas: grade de letras A–Z em "Corrigir cota" e "Refugo de cota". Uma letra não fica nos dois ao mesmo tempo.
+- **Limpeza** substitui todo o texto por LIMPEZA (classificação A) e desliga o resto.
+- **Reclassificado como**: texto livre; vai em maiúsculas no fim do texto.
+- O texto aparece no alto, com a classificação ao lado. **Copiar texto** copia para colar no MEGA; **Nova peça** limpa tudo.
+- **Últimos copiados** mostra os 10 últimos textos deste computador, para recuperar um texto colado errado.
+
+## Regras (iguais às da planilha)
+- O texto segue a ordem dos grupos (Acabamento, Ponta e ajustes, Retrabalho, Corrigir cota, Defeitos, Refugo de cota,
+  reclassificação), separado por " / ", e não a ordem dos cliques.
+- Cotas: "CORRIGIR COTA A, C" e "COTA B, D REFUGADA".
+- Nada marcado: "OK". Classificação: a maior categoria marcada (D > C > B), senão A.
+
+## Edição da lista
+- Inclua, renomeie, reordene, mova de grupo ou inative termos (termos publicados não se excluem, se inativam). Termos
+  repetidos, vazios ou com "/" impedem a publicação.
+- **Pré-visualizar** abre o classificador com a lista em edição, sem publicar.
+- Alterações não publicadas ficam guardadas e voltam ao reabrir o editor.
+- O editor recusa publicar se a pasta tiver uma revisão mais nova que a que você editou.
+
+## Desenvolvimento
+- `src/`: telas (`classificador.html`, `editor.html`) e regras (`regras.js`); `cqr/`: núcleo em Python (pasta, publicação,
+  importação, atualização); `app_classificador.py` e `app_editor.py`: os dois programas (pywebview).
+- `python3 ferramentas/build.py` monta as telas em `build/`. Para rodar pelo código: `pip install -r requirements.txt`
+  e `python app_editor.py` (a pasta do classificador é a pasta atual ou `CQR_PASTA`).
+- Testes: `python3 testes/test_python.py`, `node testes/telas.js` (Playwright, com a lista fictícia de
+  `testes/lista-exemplo.json`) e `python3 testes/comparar_excel.py <planilha.xlsx>` (compara com a planilha original
+  recalculada pelo LibreOffice).
+- Nova versão: subir `VERSAO` em `cqr/__init__.py` e acrescentar o parágrafo "vX.YY: …" abaixo. Ao chegar no `main`,
+  o GitHub Actions (`.github/workflows/versao.yml`) vê que a versão ainda não tem Release, monta os .exe no Windows,
+  confere e publica.
+
+## Versões
+v1.00: primeira versão — classificador para as inspetoras e editor da lista para o administrador, a partir da planilha rev8.
+
+v1.01: tela do classificador reorganizada para caber inteira sem rolar. Saiu o botão "Copiar classificação".
+
+v2.00: viraram programas do Windows (Classificador CQR.exe e Editor CQR.exe). O classificador fica na pasta da rede e lê
+de lá a lista e a tela; avisa quando há lista nova. O editor ganhou o botão "Carregar nova atualização", que baixa a
+última versão do GitHub e atualiza a pasta da rede e o próprio editor, e a importação da planilha ou do classificador
+antigo. A lista de defeitos saiu do repositório e passou a ficar só na pasta da rede.
