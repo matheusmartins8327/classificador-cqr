@@ -171,8 +171,24 @@ def reabrir_programa(janela):
         cmd = [sys.executable] + sys.argv[1:]
     else:
         cmd = [sys.executable] + sys.argv
-    subprocess.Popen(cmd, close_fds=True)
+    subprocess.Popen(cmd, close_fds=True, env=ambiente_reabrir(), **_desvincular())
     janela.destroy()
+
+
+def ambiente_reabrir(base=None):
+    """Ambiente da cópia nova: sem as variáveis internas do PyInstaller, senão ela usaria a mesma pasta temporária
+    (_MEI...) desta cópia, que então não consegue apagá-la ao fechar ("Failed to remove temporary directory")."""
+    env = {k: v for k, v in (os.environ if base is None else base).items()
+           if not k.upper().startswith(("_MEI", "_PYI")) and k != "CQR_CODIGO"}
+    env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+    return env
+
+
+def _desvincular():
+    if sys.platform != "win32":
+        return {"start_new_session": True}
+    import subprocess
+    return {"creationflags": subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
 
 
 def registrar_verificacao(texto):

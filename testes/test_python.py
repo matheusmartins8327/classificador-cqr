@@ -211,6 +211,14 @@ def teste_programas():
     print("programas (--verificar): ok")
 
 
+def teste_reabrir():
+    from cqr.comum import ambiente_reabrir
+    env = ambiente_reabrir({"PATH": "x", "_MEIPASS2": "a", "_PYI_APPLICATION_HOME_DIR": "b", "CQR_CODIGO": "c",
+                            "APPDATA": "d"})
+    assert env == {"PATH": "x", "APPDATA": "d", "PYINSTALLER_RESET_ENVIRONMENT": "1"}, env
+    print("reabrir (sem herdar a pasta temporária): ok")
+
+
 if __name__ == "__main__":
     teste_publicar()
     teste_importar()
@@ -218,4 +226,5 @@ if __name__ == "__main__":
     teste_limpar_v200()
     teste_inicializador()
     teste_filtros_janela()
+    teste_reabrir()
     teste_programas()
