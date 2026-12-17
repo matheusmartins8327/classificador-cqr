@@ -215,14 +215,16 @@
     $("estado-atualizacao").textContent = "Consultando o GitHub…";
     $("atualizar").disabled = true;
     api().situacao_atualizacao().then(function (s) {
-      var partes = ["Este editor: v" + s.editor, "Pasta da rede: " + (s.pasta ? "v" + s.pasta : (s.tem_exe ? "versão antiga" : "não instalado"))];
+      var partes = ["Este editor: v" + s.editor, "Código na pasta da rede: " + (s.pasta ? "v" + s.pasta : "nenhum ainda")];
       if (s.ultima) partes.push("Última no GitHub: v" + s.ultima.versao + (s.ultima.data ? " (" + dataBR(s.ultima.data) + ")" : ""));
       var e = $("estado-atualizacao");
       e.innerHTML = "";
       e.appendChild(el("div", { texto: partes.join(" · ") }));
       if (s.erro) e.appendChild(el("div", { "class": "erro", texto: s.erro }));
-      else if (!s.ha_nova) e.appendChild(el("div", { "class": "sucesso", texto: "Tudo na última versão." }));
-      else e.appendChild(el("div", { "class": "aviso", texto: "Há uma versão nova para instalar." }));
+      else if (!s.ha_nova) e.appendChild(el("div", { "class": "sucesso", texto: "A pasta está na última versão." }));
+      else e.appendChild(el("div", { "class": "aviso", texto: "Há uma versão nova para carregar." }));
+      if (s.reabrir) e.appendChild(el("div", { "class": "aviso" }, ["Este editor ainda está na versão antiga. ",
+        el("button", { "class": "btn sec", type: "button", onclick: function () { api().reabrir(); } }, ["Reabrir o editor agora"])]));
       var n = $("notas");
       n.textContent = s.ultima && s.ha_nova ? s.ultima.notas : "";
       n.classList.toggle("oculto", !n.textContent);
@@ -232,7 +234,7 @@
   }
   $("consultar").addEventListener("click", consultarAtualizacao);
   $("atualizar").addEventListener("click", function () {
-    if (!confirm("Baixar a última versão do GitHub e atualizar o programa na pasta da rede e este editor?")) return;
+    if (!confirm("Baixar a última versão do GitHub e publicar o código novo na pasta da rede?\n(Nenhum executável é criado ou apagado.)")) return;
     $("atualizar").disabled = true;
     msg("resultado-atualizacao", "aviso", "Baixando e instalando… não feche o editor.");
     api().instalar_atualizacao().then(function (r) {
@@ -240,7 +242,9 @@
       c.innerHTML = "";
       var ul = el("ul");
       r.mensagens.forEach(function (m) { ul.appendChild(el("li", { texto: m })); });
-      c.appendChild(el("div", { "class": r.ok ? "sucesso" : "erro" }, [r.ok ? "Atualização instalada." : "A atualização não terminou.", ul]));
+      var caixa = el("div", { "class": r.ok ? "sucesso" : "erro" }, [r.ok ? "Atualização carregada." : "A atualização não terminou.", ul]);
+      if (r.ok) caixa.appendChild(el("button", { "class": "btn", type: "button", onclick: function () { api().reabrir(); } }, ["Reabrir o editor agora"]));
+      c.appendChild(caixa);
       consultarAtualizacao();
     });
   });

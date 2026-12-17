@@ -3,13 +3,14 @@
 Programas do Windows (independentes do sistema de invoices) para as inspetoras do CQR montarem o texto dos defeitos e a
 classificação A/B/C/D que vão para o MEGA. Tudo em português do Brasil.
 
-- Na pasta da rede o usuário quer **só o `Classificador CQR.exe` visível**: nada de criar outros arquivos ou pastas lá.
-  A tela vai dentro do .exe; a lista é `lista.json` **oculto** ao lado dele (`cqr.comum.montar_classificador`).
-  `Editor CQR.exe` (computador do administrador) publica a lista (`cqr.publicar`; revisões anteriores e versão
-  instalada ficam em `%APPDATA%\Classificador CQR`), instala atualizações do GitHub Releases e limpa a pasta
-  (`cqr.atualizacao`). O pacote ainda leva `app/` e `versao.json` só para o editor v2.00 conseguir atualizar.
+- **A atualização nunca cria, troca ou apaga executáveis** (pedido do usuário depois que a troca de .exe sumiu com o
+  editor). Os .exe são fixos: `iniciar.py` (dentro deles) usa o `codigo-cqr.zip` oculto da pasta da rede se for mais
+  novo, extraído em `%LOCALAPPDATA%\Classificador CQR\codigo`. Mudar `iniciar.py`, dependências ou opções do
+  PyInstaller exige o usuário baixar os .exe de novo: evitar e avisar nas notas.
+- Na pasta da rede o usuário quer **só o `Classificador CQR.exe` visível**: a lista (`lista.json`) e o código ficam
+  ocultos. Revisões anteriores da lista ficam em `%APPDATA%\Classificador CQR\versoes`.
 - Telas em `src/` (pywebview: a página fala com o Python por `window.pywebview.api`); `python3 ferramentas/build.py`
-  monta `build/`. Regras em `src/regras.js`, iguais às da planilha rev8: não mudar ordem nem formato do texto sem pedido.
+  monta `cqr/recursos/` e `build/codigo-cqr.zip`. Regras em `src/regras.js`, iguais às da planilha rev8: não mudar ordem nem formato do texto sem pedido.
 - O repositório é **público**: nunca colocar a lista real de defeitos, planilhas, caminhos da rede, senhas ou dados de
   inspeção. Testes usam a lista fictícia `testes/lista-exemplo.json`.
 - Testes: `python3 testes/test_python.py`, `node testes/telas.js` (com `NODE_PATH=$(npm root -g)`) e, com a planilha

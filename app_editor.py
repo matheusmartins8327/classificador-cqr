@@ -3,7 +3,8 @@ import pathlib
 import sys
 
 from cqr import VERSAO, atualizacao
-from cqr.comum import (LISTA, gravar_json, ler_json, montar_classificador, pasta_config, recurso)
+from cqr.comum import (LISTA, gravar_json, ler_json, montar_classificador, pasta_config, reabrir_programa, recurso,
+                       registrar_verificacao)
 from cqr.importar import importar
 from cqr.publicar import Conflito, publicar
 
@@ -85,9 +86,12 @@ class Api:
             return {"ok": False, "mensagens": ["Escolha a pasta da rede primeiro."]}
         try:
             u = atualizacao.ultima_versao()
-            return atualizacao.instalar(p, url=u["url"], versao=u["versao"])
+            return atualizacao.instalar(p, url=u["url"])
         except Exception as e:
             return {"ok": False, "mensagens": [f"A atualização não terminou: {e}"]}
+
+    def reabrir(self):
+        reabrir_programa(janela)
 
 
 def main():
@@ -98,11 +102,8 @@ def main():
     if "--verificar" in sys.argv:
         if "@REGRAS@" in html or not recurso("classificador.html").exists():
             sys.exit(1)
-        if sys.stdout:
-            print("ok", len(html), webview.__name__)
+        registrar_verificacao(f"ok versao={VERSAO} tela={len(html)}")
         return
-    if getattr(sys, "frozen", False):
-        atualizacao.limpar_antigos(pathlib.Path(sys.executable).parent)
     janela = webview.create_window(f"Editor CQR v{VERSAO}", html=html, js_api=Api(), width=1300, height=850,
                                    min_size=(900, 600), text_select=True)
     webview.start()

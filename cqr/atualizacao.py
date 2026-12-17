@@ -1,26 +1,24 @@
 """Atualização do programa a partir da última versão publicada no GitHub (Releases).
 
-O pacote da versão (classificador-cqr.zip) tem Classificador CQR.exe e Editor CQR.exe (e, para o editor v2.00
-conseguir instalar a v2.01, também app/classificador.html e versao.json, que a v2.01 em diante não usa mais).
-Na pasta da rede fica só o Classificador CQR.exe (e a lista, oculta). O editor atualiza a si mesmo onde estiver e
-anota no computador do administrador a versão instalada em cada pasta.
+A atualização NUNCA cria, troca ou apaga executáveis. Ela baixa só o código (codigo-cqr.zip: cqr/,
+app_classificador.py, app_editor.py e versao.json) e grava esse arquivo, oculto, ao lado do Classificador CQR.exe na
+pasta da rede. Ao abrir, os dois programas (iniciar.py, fixo dentro do .exe) usam esse código se for mais novo.
 """
 import io
 import json
 import os
 import pathlib
 import shutil
-import sys
 import urllib.request
 import zipfile
 
 from . import REPOSITORIO, VERSAO
-from .comum import (ANTIGOS, LISTA, NOME_EXE_CLASSIFICADOR, NOME_EXE_EDITOR, comparar_versoes, gravar_json, ler_json,
-                    ocultar, pasta_config)
+from .comum import ANTIGOS, LISTA, comparar_versoes, gravar_atomico, ler_json, ocultar, pasta_config
 
-ASSET = "classificador-cqr.zip"
+ASSET = "codigo-cqr.zip"   # o mesmo nome que iniciar.py procura na pasta
 API = os.environ.get("CQR_API", "https://api.github.com")
-INSTALADAS = "instaladas.json"  # {pasta: versão do Classificador instalada nela}
+OBRIGATORIOS = ("versao.json", "cqr/__init__.py", "app_classificador.py", "app_editor.py",
+                "cqr/recursos/classificador.html", "cqr/recursos/editor.html")
 
 
 def _abrir(url, accept="application/vnd.github+json"):
@@ -34,41 +32,32 @@ def ultima_versao():
         rel = json.load(r)
     asset = next((a for a in rel.get("assets", []) if a.get("name") == ASSET), None)
     if not asset:
-        raise RuntimeError("A última versão no GitHub não tem o pacote do programa.")
+        raise RuntimeError("A última versão no GitHub não tem o pacote de código.")
     return {"versao": rel.get("tag_name", "").lstrip("vV"), "data": (rel.get("published_at") or "")[:10],
             "notas": rel.get("body") or "", "url": asset["browser_download_url"]}
 
 
-def _chave(pasta):
-    return os.path.normcase(os.path.abspath(str(pasta)))
-
-
-def versao_instalada(pasta):
-    return (ler_json(pasta_config() / INSTALADAS, {}) or {}).get(_chave(pasta))
-
-
-def registrar_versao(pasta, versao):
-    reg = ler_json(pasta_config() / INSTALADAS, {}) or {}
-    reg[_chave(pasta)] = versao
-    gravar_json(pasta_config() / INSTALADAS, reg)
+def versao_na_pasta(pasta):
+    """Versão do código publicado na pasta da rede (None se ainda não há)."""
+    try:
+        with zipfile.ZipFile(pathlib.Path(pasta) / ASSET) as z:
+            return json.loads(z.read("versao.json")).get("versao")
+    except (OSError, KeyError, ValueError, zipfile.BadZipFile):
+        return None
 
 
 def limpar_pasta(pasta):
-    """Deixa na pasta da rede só o Classificador CQR.exe (e a lista oculta): apaga o que a v2.00 criava
-    (app/ e versao.json), leva as revisões antigas de versoes/ para o computador do administrador e apaga
-    .exe antigos que sobraram de uma troca. Devolve o que foi feito."""
+    """Tira da pasta da rede o que a v2.00 criava (pasta app e versao.json) e leva as revisões antigas da lista de
+    versoes/ para o computador do administrador. Não mexe em nenhum executável."""
     pasta = pathlib.Path(pasta)
     feito = []
-    v = ler_json(pasta / "versao.json", {}) or {}
-    if v.get("versao") and not versao_instalada(pasta):
-        registrar_versao(pasta, v["versao"])
     for nome in ANTIGOS:
         p = pasta / nome
         try:
             if p.is_dir():
                 shutil.rmtree(p)
                 feito.append(f"Pasta {nome} apagada.")
-            elif p.exists():
+            elif p.is_file():
                 p.unlink()
                 feito.append(f"Arquivo {nome} apagado.")
         except OSError:
@@ -83,114 +72,51 @@ def limpar_pasta(pasta):
                 f.unlink()
             except OSError:
                 pass
-        for f in antigas.glob("* (antigo*).exe"):
-            try:
-                f.unlink()
-            except OSError:
-                pass
         try:
             antigas.rmdir()  # só se ficou vazia
-            feito.append("Pasta versoes levada para este computador.")
         except OSError:
             pass
-    for padrao in ("* (antigo*).exe", "*.exe.novo"):
-        for f in pasta.glob(padrao):
-            try:
-                f.unlink()
-            except OSError:
-                pass
     ocultar(pasta / LISTA)
+    ocultar(pasta / ASSET)
     return feito
 
 
 def situacao(pasta):
-    """O que está instalado e o que há de novo (para a tela do editor)."""
-    tem_exe = bool(pasta) and (pathlib.Path(pasta) / NOME_EXE_CLASSIFICADOR).exists()
-    info = {"editor": VERSAO, "pasta": versao_instalada(pasta) if tem_exe else None, "tem_exe": tem_exe,
-            "ultima": None, "erro": None}
+    """O que está em uso e o que há de novo (para a tela do editor)."""
+    info = {"editor": VERSAO, "pasta": versao_na_pasta(pasta) if pasta else None, "ultima": None, "erro": None}
     try:
         info["ultima"] = ultima_versao()
     except Exception as e:  # sem internet, GitHub fora etc.
         info["erro"] = f"Não foi possível consultar o GitHub: {e}"
     u = info["ultima"]
-    info["ha_nova"] = bool(u) and (comparar_versoes(u["versao"], info["editor"]) > 0
-                                   or comparar_versoes(u["versao"], info["pasta"]) > 0 or not tem_exe)
+    info["ha_nova"] = bool(u) and comparar_versoes(u["versao"], info["pasta"]) > 0
+    info["reabrir"] = comparar_versoes(info["pasta"], info["editor"]) > 0  # código novo na pasta, editor antigo aberto
     return info
 
 
-def baixar_pacote(url):
-    with _abrir(url, accept="application/octet-stream") as r:
-        return zipfile.ZipFile(io.BytesIO(r.read()))
-
-
-def _trocar_exe(alvo, conteudo):
-    """Troca um .exe que pode estar aberto: grava ao lado, tira o antigo do caminho (renomear costuma funcionar mesmo
-    com ele aberto; a cópia antiga fica oculta e é apagada depois) e põe o novo no lugar.
-    Devolve None se trocou, ou o motivo se não deu."""
-    alvo = pathlib.Path(alvo)
-    novo = alvo.with_name(alvo.name + ".novo")
-    novo.write_bytes(conteudo)
-    ocultar(novo)
+def conferir_pacote(dados):
+    """Confere o pacote baixado antes de gravar na pasta. Devolve a versão."""
     try:
-        os.replace(novo, alvo)
-        ocultar(alvo, False)
-        return None
-    except PermissionError:
-        pass
-    try:
-        antigo = alvo.with_name(alvo.stem + " (antigo).exe")
-        if antigo.exists():
-            try:
-                antigo.unlink()
-            except OSError:
-                antigo = alvo.with_name(alvo.stem + f" (antigo {os.getpid()}).exe")
-        os.replace(alvo, antigo)
-        ocultar(antigo)
-        os.replace(novo, alvo)
-        ocultar(alvo, False)
-        return None
-    except OSError as e:
-        try:
-            novo.unlink()
-        except OSError:
-            pass
-        return f"{alvo.name} está aberto em algum computador ({e.strerror or e}). Peça para fecharem e clique de novo."
-
-
-def instalar(pasta, pacote=None, url=None, versao=None):
-    """Instala/atualiza o classificador na pasta da rede e o próprio editor. Devolve a lista de mensagens."""
-    pasta = pathlib.Path(pasta)
-    if pacote is None:
-        pacote = baixar_pacote(url)
-    faltam = {NOME_EXE_CLASSIFICADOR, NOME_EXE_EDITOR} - set(pacote.namelist())
+        z = zipfile.ZipFile(io.BytesIO(dados))
+    except zipfile.BadZipFile:
+        raise RuntimeError("O arquivo baixado não é um pacote válido.")
+    faltam = [n for n in OBRIGATORIOS if n not in z.namelist()]
     if faltam:
-        raise RuntimeError("Pacote incompleto: falta " + ", ".join(sorted(faltam)))
-    if not versao and "versao.json" in pacote.namelist():
-        versao = json.loads(pacote.read("versao.json")).get("versao")
-    msgs, pendente = [], False
+        raise RuntimeError("Pacote incompleto: falta " + ", ".join(faltam))
+    if any(n.lower().endswith((".exe", ".dll", ".bat", ".cmd")) for n in z.namelist()):
+        raise RuntimeError("O pacote de código não pode ter executáveis.")
+    return json.loads(z.read("versao.json"))["versao"]
 
-    erro = _trocar_exe(pasta / NOME_EXE_CLASSIFICADOR, pacote.read(NOME_EXE_CLASSIFICADOR))
-    if erro:
-        pendente = True
-        msgs.append(erro)
-    else:
-        msgs.append(f"{NOME_EXE_CLASSIFICADOR} atualizado na pasta (vale ao abrir o programa).")
-        registrar_versao(pasta, versao)
 
-    if getattr(sys, "frozen", False):
-        proprio = pathlib.Path(sys.executable)
-        erro = _trocar_exe(proprio, pacote.read(NOME_EXE_EDITOR))
-        msgs.append(erro or "Editor atualizado: feche e abra o editor para usar a versão nova.")
+def instalar(pasta, url=None, dados=None):
+    """Baixa o código e grava na pasta da rede (oculto). Não cria nem apaga executáveis."""
+    pasta = pathlib.Path(pasta)
+    if dados is None:
+        with _abrir(url, accept="application/octet-stream") as r:
+            dados = r.read()
+    versao = conferir_pacote(dados)
+    gravar_atomico(pasta / ASSET, dados, oculto=True)
+    msgs = [f"Código da versão {versao} publicado na pasta da rede (nenhum executável foi criado ou apagado)."]
     msgs.extend(limpar_pasta(pasta))
-    if not pendente:
-        msgs.append(f"Pasta na versão {versao}.")
-    return {"ok": not pendente, "mensagens": msgs}
-
-
-def limpar_antigos(pasta):
-    """Apaga os .exe antigos deixados pela troca do próprio editor (os que ainda estiverem abertos ficam para a próxima)."""
-    for p in pathlib.Path(pasta).glob("* (antigo*).exe"):
-        try:
-            p.unlink()
-        except OSError:
-            pass
+    msgs.append("Feche e abra o editor para usar a versão nova. No classificador aparece o botão para carregar.")
+    return {"ok": True, "versao": versao, "mensagens": msgs}

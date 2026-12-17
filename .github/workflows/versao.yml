@@ -1,5 +1,6 @@
 # Quando o main recebe uma VERSAO (cqr/__init__.py) que ainda não tem Release, monta os programas do Windows,
-# confere e publica a versão vX.YY. O botão "Carregar nova atualização" do Editor CQR baixa o pacote publicado aqui.
+# confere e publica a versão vX.YY: os .exe fixos (só para instalar uma vez) e o pacote de código (codigo-cqr.zip),
+# que é o que o botão "Carregar nova atualização" do Editor CQR baixa.
 name: Publicar versão
 on:
   push:
@@ -46,30 +47,40 @@ jobs:
         run: |
           python ferramentas/build.py
           python testes/test_python.py
-      - name: Programas (.exe)
-        run: |
-          pyinstaller --noconfirm --onefile --windowed --name "Classificador CQR" --icon ferramentas/icone.ico --add-data "build/classificador.html;." app_classificador.py
-          pyinstaller --noconfirm --onefile --windowed --name "Editor CQR" --icon ferramentas/icone.ico --add-data "build/editor.html;." --add-data "build/classificador.html;." --hidden-import openpyxl app_editor.py
-      - name: Conferir os .exe
+      - name: Programas (.exe fixos; a atualização troca só o código)
         shell: pwsh
         run: |
-          foreach ($exe in "dist/Classificador CQR.exe", "dist/Editor CQR.exe") {
+          $comum = @("--noconfirm", "--onefile", "--windowed", "--icon", "ferramentas/icone.ico", "--paths", ".",
+                     "--add-data", "cqr/recursos;cqr/recursos", "--collect-submodules", "cqr",
+                     "--hidden-import", "app_classificador", "--hidden-import", "app_editor", "--hidden-import", "openpyxl",
+                     "--hidden-import", "csv", "--hidden-import", "hashlib", "--hidden-import", "difflib",
+                     "--hidden-import", "xml.etree.ElementTree", "--hidden-import", "uuid", "--hidden-import", "subprocess")
+          pyinstaller @comum --name "Classificador CQR" iniciar_classificador.py
+          pyinstaller @comum --name "Editor CQR" iniciar_editor.py
+      - name: Conferir os .exe (e o uso do código da pasta)
+        shell: pwsh
+        run: |
+          $env:CQR_LOCAL = "$PWD/teste-local"; $env:CQR_CONFIG = "$PWD/teste-config"; $env:CQR_SAIDA = "$PWD/saida.txt"
+          New-Item -ItemType Directory -Force teste-rede | Out-Null
+          Copy-Item "dist/Classificador CQR.exe" teste-rede/
+          Copy-Item testes/lista-exemplo.json teste-rede/lista.json
+          function Rodar($exe) {
+            Remove-Item -ErrorAction SilentlyContinue saida.txt
             $p = Start-Process -FilePath $exe -ArgumentList "--verificar" -Wait -PassThru
             if ($p.ExitCode -ne 0) { throw "$exe --verificar terminou com código $($p.ExitCode)" }
-            "$exe ok"
+            $t = Get-Content saida.txt -Raw
+            Write-Host "$exe -> $t"
+            return $t
           }
-      - name: Pacote
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Force pacote/app | Out-Null
-          Copy-Item "dist/Classificador CQR.exe", "dist/Editor CQR.exe" pacote/
-          Copy-Item build/classificador.html pacote/app/
-          Copy-Item build/versao.json pacote/
-          Compress-Archive -Path pacote/* -DestinationPath classificador-cqr.zip -Force
+          $v = python -c "import cqr; print(cqr.VERSAO)"
+          if (-not ((Rodar "dist/Editor CQR.exe") -match "versao=$v")) { throw "editor" }
+          if (-not ((Rodar "teste-rede/Classificador CQR.exe") -match "versao=$v")) { throw "classificador" }
+          python ferramentas/build.py --pacote-teste teste-rede/codigo-cqr.zip 99.00
+          if (-not ((Rodar "teste-rede/Classificador CQR.exe") -match "versao=99.00")) { throw "não usou o código da pasta" }
       - name: Publicar a versão
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python ferramentas/notas.py "$VERSAO" > notas.txt
-          gh release create "$VERSAO" classificador-cqr.zip "dist/Editor CQR.exe" --target "$GITHUB_SHA" --title "Classificador CQR $VERSAO" --notes-file notas.txt
+          gh release create "$VERSAO" build/codigo-cqr.zip "dist/Classificador CQR.exe" "dist/Editor CQR.exe" --target "$GITHUB_SHA" --title "Classificador CQR $VERSAO" --notes-file notas.txt

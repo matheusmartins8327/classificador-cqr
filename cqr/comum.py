@@ -17,11 +17,8 @@ ANTIGOS = ("app", "versao.json")
 
 
 def recurso(nome):
-    """Arquivo que vai dentro do .exe (ou em build/ quando roda pelo código-fonte)."""
-    base = getattr(sys, "_MEIPASS", None)
-    if base:
-        return pathlib.Path(base) / nome
-    return pathlib.Path(__file__).resolve().parent.parent / "build" / nome
+    """Tela que acompanha o código (cqr/recursos/): dentro do .exe ou no código atualizado pelo editor."""
+    return pathlib.Path(__file__).resolve().parent / "recursos" / nome
 
 
 def pasta_do_programa():
@@ -165,3 +162,23 @@ def copiar_area_transferencia(texto):
         return True
     finally:
         u32.CloseClipboard()
+
+
+def reabrir_programa(janela):
+    """Abre o mesmo programa de novo (para carregar código novo) e fecha esta janela. Não cria executável."""
+    import subprocess
+    if getattr(sys, "frozen", False):
+        cmd = [sys.executable] + sys.argv[1:]
+    else:
+        cmd = [sys.executable] + sys.argv
+    subprocess.Popen(cmd, close_fds=True)
+    janela.destroy()
+
+
+def registrar_verificacao(texto):
+    """--verificar: o .exe não tem console; o resultado vai para o arquivo de CQR_SAIDA (usado no GitHub)."""
+    if os.environ.get("CQR_SAIDA"):
+        with open(os.environ["CQR_SAIDA"], "w", encoding="utf-8") as f:
+            f.write(texto)
+    if sys.stdout:
+        print(texto)

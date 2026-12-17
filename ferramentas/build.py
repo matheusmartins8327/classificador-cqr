@@ -1,13 +1,14 @@
-"""Monta em build/ as telas que vão dentro dos programas e na pasta da rede.
+"""Monta as telas e o pacote de código.
 
 Uso: python3 ferramentas/build.py
-- build/classificador.html: tela das inspetoras (sem lista; o programa junta a lista da pasta da rede).
-- build/editor.html: tela do editor.
-- build/versao.json: versão do programa.
+- cqr/recursos/classificador.html e cqr/recursos/editor.html: telas (vão dentro dos .exe e do pacote de código).
+- build/codigo-cqr.zip: o código que o botão "Carregar nova atualização" do editor publica na pasta da rede
+  (cqr/, app_classificador.py, app_editor.py e versao.json). Não tem executável.
 """
 import json
 import pathlib
 import sys
+import zipfile
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
@@ -24,6 +25,19 @@ def trocar(texto, marca, valor):
     return texto.replace(marca, valor)
 
 
+def pacote_codigo(destino, versao=VERSAO):
+    with zipfile.ZipFile(destino, "w", zipfile.ZIP_DEFLATED) as z:
+        for arq in sorted((RAIZ / "cqr").rglob("*")):
+            if arq.is_file() and "__pycache__" not in arq.parts and arq.suffix in (".py", ".html"):
+                texto = arq.read_text(encoding="utf-8")
+                if arq.name == "__init__.py" and arq.parent.name == "cqr":
+                    texto = texto.replace(f'VERSAO = "{VERSAO}"', f'VERSAO = "{versao}"')
+                z.writestr(arq.relative_to(RAIZ).as_posix(), texto)
+        for nome in ("app_classificador.py", "app_editor.py"):
+            z.write(RAIZ / nome, nome)
+        z.writestr("versao.json", json.dumps({"versao": versao}))
+
+
 def main():
     regras = ler("src/regras.js")
     classificador = trocar(ler("src/classificador.html"), "/*@REGRAS@*/", regras)
@@ -31,12 +45,16 @@ def main():
         if classificador.count(marca) != 1:
             raise SystemExit(f"a tela do classificador precisa de uma marca {marca}")
     editor = trocar(ler("src/editor.html"), "/*@REGRAS@*/", regras)
+    recursos = RAIZ / "cqr" / "recursos"
+    recursos.mkdir(exist_ok=True)
+    (recursos / "classificador.html").write_text(classificador, encoding="utf-8")
+    (recursos / "editor.html").write_text(editor, encoding="utf-8")
     build = RAIZ / "build"
     build.mkdir(exist_ok=True)
-    (build / "classificador.html").write_text(classificador, encoding="utf-8")
-    (build / "editor.html").write_text(editor, encoding="utf-8")
-    (build / "versao.json").write_text(json.dumps({"versao": VERSAO}), encoding="utf-8")
-    print(f"build/ gerado: versão {VERSAO}")
+    pacote_codigo(build / "codigo-cqr.zip")
+    if len(sys.argv) > 2 and sys.argv[1] == "--pacote-teste":  # pacote com outra versão, para testar a troca
+        pacote_codigo(pathlib.Path(sys.argv[2]), sys.argv[3])
+    print(f"telas e build/codigo-cqr.zip gerados: versão {VERSAO}")
 
 
 if __name__ == "__main__":

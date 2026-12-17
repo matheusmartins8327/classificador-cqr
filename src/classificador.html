@@ -402,11 +402,21 @@
   });
 
   /* ---------- lista ou programa novos publicados na pasta enquanto a janela está aberta ---------- */
+  var programaNovo = false;
+  function maisNova(a, b) {
+    var x = String(a).split(".").map(Number), y = String(b).split(".").map(Number);
+    for (var i = 0; i < Math.max(x.length, y.length); i++) {
+      if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0);
+    }
+    return false;
+  }
   function conferirPasta() {
     if (!api()) return;
     api().situacao().then(function (s) {
       var novo = [];
+      programaNovo = !!(s.versao && CFG.versao && maisNova(s.versao, CFG.versao));
       if (s.rev != null && s.rev !== dados.rev) novo.push("lista rev. " + s.rev);
+      if (programaNovo) novo.push("versão " + s.versao + " do programa");
       var b = $("btn-atualizar");
       b.classList.toggle("oculto", !novo.length);
       b.textContent = "Nova " + novo.join(" e ") + ": clique para carregar";
@@ -414,7 +424,7 @@
   }
   $("btn-atualizar").addEventListener("click", function () {
     if ((temDefeito() || sel.limpeza) && !copiado && !confirm("O texto desta peça ainda não foi copiado e a tela vai ser recarregada. Continuar?")) return;
-    api().recarregar();
+    if (programaNovo) api().reabrir(); else api().recarregar();
   });
   if (CFG.app) quandoApi(function () { setInterval(conferirPasta, 30000); });
 

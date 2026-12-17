@@ -1,3 +1,3 @@
 """Classificador CQR: núcleo comum aos dois programas (classificador e editor)."""
-VERSAO = "2.02"
+VERSAO = "3.00"
 REPOSITORIO = "MatheusQuinelato/classificador-cqr"

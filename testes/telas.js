@@ -44,10 +44,11 @@ function apiFalsa(estadoInicial) {
       ler_rascunho: async () => st.rascunho || null,
       salvar_rascunho: async (r) => { st.rascunho = r; return true; },
       previa: async () => true,
-      situacao_atualizacao: async () => ({ editor: "2.00", pasta: st.pasta ? "2.00" : null, tem_exe: !!st.pasta, erro: null,
-        ultima: { versao: "2.01", data: "2026-12-20", notas: "v2.01: melhorias", url: "x" }, ha_nova: true }),
+      situacao_atualizacao: async () => ({ editor: "3.00", pasta: st.pasta ? "3.00" : null, erro: null, reabrir: false,
+        ultima: { versao: "3.01", data: "2026-12-20", notas: "v3.01: melhorias", url: "x" }, ha_nova: true }),
       instalar_atualizacao: async () => { window.__chamadas.push(["instalar"]);
-        return { ok: true, mensagens: ["Tela do classificador atualizada.", "Pasta na versão 2.01."] }; },
+        return { ok: true, versao: "3.01", mensagens: ["Código da versão 3.01 publicado na pasta da rede."] }; },
+      reabrir: async () => { window.__chamadas.push(["reabrir"]); },
     };
     window.__st = st;
     window.pywebview = { api };
@@ -111,7 +112,7 @@ function apiFalsa(estadoInicial) {
   const errosA = [];
   a.on("pageerror", (e) => errosA.push(e.message));
   await a.clock.install();
-  await a.addInitScript(apiFalsa({ historico: [{ quando: "2026-12-01T10:00:00Z", texto: "TEXTO ANTIGO", classe: "B" }], revPasta: 3, versaoPasta: "2.00" }));
+  await a.addInitScript(apiFalsa({ historico: [{ quando: "2026-12-01T10:00:00Z", texto: "TEXTO ANTIGO", classe: "B" }], revPasta: 3, versaoPasta: "3.00" }));
   await a.goto(montar(true));
   await a.clock.runFor(200);
   await a.click('button.termo:text-is("SINO")');
@@ -131,6 +132,12 @@ function apiFalsa(estadoInicial) {
   a.once("dialog", (d) => d.accept());  // a peça marcada já foi copiada: não pergunta; se perguntar, aceita
   await a.click("#btn-atualizar");
   await a.waitForFunction(() => window.__chamadas.some((c) => c[0] === "recarregar"));
+  // código novo publicado pelo editor: o botão reabre o programa (para o inicializador carregar o código novo)
+  await a.evaluate(() => { window.__st.versaoPasta = "9.00"; });
+  await a.clock.runFor(31000);
+  await a.waitForFunction(() => /versão 9\.00 do programa/.test(document.querySelector("#btn-atualizar").textContent));
+  await a.click("#btn-atualizar");
+  await a.waitForFunction(() => window.__chamadas.some((c) => c[0] === "reabrir"));
   assert.deepEqual(errosA, []);
   console.log("classificador (programa): ok");
 
@@ -139,7 +146,7 @@ function apiFalsa(estadoInicial) {
   const errosE = [];
   e.on("pageerror", (x) => errosE.push(x.message));
   await e.addInitScript(apiFalsa({ pasta: null, lista: null, importavel: EXEMPLO }));
-  await e.goto("file://" + path.join(RAIZ, "build/editor.html"));
+  await e.goto("file://" + path.join(RAIZ, "cqr/recursos/editor.html"));
   await e.waitForFunction(() => /Escolha a pasta/.test(document.querySelector("#estado-pasta").textContent));
   assert.equal(await e.isDisabled("#atualizar"), true);
   await e.click("#escolher-pasta");
@@ -168,7 +175,7 @@ function apiFalsa(estadoInicial) {
   const e2 = await ctx.newPage();
   e2.on("pageerror", (x) => errosE.push(x.message));
   await e2.addInitScript(apiFalsa(st));
-  await e2.goto("file://" + path.join(RAIZ, "build/editor.html"));
+  await e2.goto("file://" + path.join(RAIZ, "cqr/recursos/editor.html"));
   await e2.waitForFunction(() => /recuperadas/.test(document.querySelector("#resultado-publicar").textContent));
   assert.match(await e2.textContent("#mudancas"), /FALHA NA PINTURA/);
   await e2.fill("#nota", "Incluído FALHA NA PINTURA, inativado SINO");
@@ -183,11 +190,13 @@ function apiFalsa(estadoInicial) {
   await e2.click("#publicar");
   await e2.waitForFunction(() => /rev\. 9/.test(document.querySelector("#resultado-publicar").textContent));
   // atualização do programa
-  assert.match(await e2.textContent("#estado-atualizacao"), /Última no GitHub: v2\.01/);
+  assert.match(await e2.textContent("#estado-atualizacao"), /Última no GitHub: v3\.01/);
   assert.equal(await e2.isDisabled("#atualizar"), false);
   e2.once("dialog", (d) => d.accept());
   await e2.click("#atualizar");
-  await e2.waitForFunction(() => /Atualização instalada/.test(document.querySelector("#resultado-atualizacao").textContent));
+  await e2.waitForFunction(() => /Atualização carregada/.test(document.querySelector("#resultado-atualizacao").textContent));
+  await e2.click('#resultado-atualizacao button:text-is("Reabrir o editor agora")');
+  assert.ok((await e2.evaluate(() => window.__chamadas)).some((c) => c[0] === "reabrir"));
   if (CAPT) await e2.screenshot({ path: path.join(CAPT, "editor.png") });
   assert.deepEqual(errosE, []);
   console.log("editor: ok (importação, publicação, rascunho, conflito, atualização)");

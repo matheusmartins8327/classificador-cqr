@@ -10,30 +10,34 @@ comentários CQR", sem a tradução.
 | **Editor CQR.exe** | No computador do administrador | Administrador |
 
 A lista de defeitos não fica neste repositório: ela fica na pasta da rede, ao lado do Classificador, como arquivo
-oculto (`lista.json`). As revisões anteriores ficam no computador do administrador
+oculto (`lista.json`), junto com o código atualizado (`codigo-cqr.zip`, também oculto). As revisões anteriores ficam no computador do administrador
 (`%APPDATA%\Classificador CQR\versoes`).
 
 ## Instalação (uma vez só)
-1. Baixe o **Editor CQR.exe** da [última versão](https://github.com/MatheusQuinelato/classificador-cqr/releases/latest)
-   e guarde numa pasta sua (ex.: Documentos\Classificador CQR). O programa não é assinado digitalmente: na primeira vez
-   o Windows pode mostrar "O Windows protegeu o computador"; clique em **Mais informações → Executar assim mesmo**.
-2. Abra o editor e clique em **Escolher pasta…**, apontando a pasta da rede (deixe-a com leitura para as inspetoras e
-   gravação só para você).
-3. Clique em **Carregar nova atualização**: o editor baixa a versão do GitHub e instala o Classificador na pasta.
+1. Na [última versão](https://github.com/MatheusQuinelato/classificador-cqr/releases/latest), baixe o
+   **Editor CQR.exe** e o **Classificador CQR.exe** (o GitHub troca os espaços do nome por pontos; pode renomear).
+   O programa não é assinado digitalmente: na primeira vez o Windows pode mostrar "O Windows protegeu o computador";
+   clique em **Mais informações → Executar assim mesmo**.
+2. Guarde o editor numa pasta sua e copie o **Classificador CQR.exe** para a pasta da rede (com leitura para as
+   inspetoras e gravação só para você).
+3. Abra o editor, clique em **Escolher pasta…** e aponte a pasta da rede.
 4. Clique em **Importar…** e escolha a planilha "Padronização de comentários CQR" (.xlsx) ou o Classificador antigo
    (.html). Confira, escreva a descrição e clique em **Publicar na pasta**.
-5. Em cada computador das inspetoras, crie um atalho na área de trabalho para `Classificador CQR.exe` da pasta da rede
-   (botão direito no arquivo → Enviar para → Área de trabalho).
+5. Em cada computador das inspetoras, crie um atalho na área de trabalho para o `Classificador CQR.exe` da pasta da
+   rede (botão direito no arquivo → Enviar para → Área de trabalho).
 
 Os programas usam o WebView2 da Microsoft, que já vem no Windows 10 e 11.
 
 ## Atualizações
-- **Programa novo**: quando houver uma versão nova no GitHub, o editor mostra "Há uma versão nova para instalar" com o
-  que mudou. Clique em **Carregar nova atualização**: ele atualiza o Classificador na pasta da rede e o próprio editor
-  (feche e abra o editor depois). Se o Classificador.exe estiver aberto em algum computador e o Windows não deixar trocar,
-  o editor avisa; clique de novo quando estiver fechado.
+- **Os executáveis nunca são criados, trocados nem apagados pela atualização.** Eles são fixos: ao abrir, procuram o
+  código mais novo e rodam com ele.
+- **Programa novo**: quando houver uma versão nova no GitHub, o editor mostra "Há uma versão nova para carregar" com o
+  que mudou. **Carregar nova atualização** baixa só o código (arquivo oculto `codigo-cqr.zip`, ao lado do
+  Classificador na pasta da rede). Depois clique em **Reabrir o editor agora**. Quem estiver com o classificador
+  aberto vê o botão amarelo "Nova versão do programa: clique para carregar"; quem abrir depois já pega a versão nova.
 - **Lista nova**: ao publicar, quem estiver com o classificador aberto vê o botão amarelo "Nova lista rev. X: clique
-  para carregar" (a janela confere a pasta a cada 30 segundos). Quem abrir depois já pega a lista nova.
+  para carregar" (a janela confere a pasta a cada 30 segundos).
+- Só uma mudança nos componentes do Windows (rara) exige baixar os .exe de novo; nesse caso as notas da versão avisam.
 
 ## Uso pelas inspetoras
 - Tudo numa tela só, sem rolar: uma coluna por grupo, na cor da categoria, com a quantidade marcada no título.
@@ -60,10 +64,12 @@ Os programas usam o WebView2 da Microsoft, que já vem no Windows 10 e 11.
 - O editor recusa publicar se a pasta tiver uma revisão mais nova que a que você editou.
 
 ## Desenvolvimento
+- `iniciar.py` (+ `iniciar_classificador.py`, `iniciar_editor.py`): inicializador fixo que vai dentro dos .exe e escolhe
+  entre o código embutido e o `codigo-cqr.zip` da pasta da rede. Mudanças nele só chegam baixando os .exe de novo.
 - `src/`: telas (`classificador.html`, `editor.html`) e regras (`regras.js`); `cqr/`: núcleo em Python (pasta, publicação,
   importação, atualização); `app_classificador.py` e `app_editor.py`: os dois programas (pywebview).
-- `python3 ferramentas/build.py` monta as telas em `build/`. Para rodar pelo código: `pip install -r requirements.txt`
-  e `python app_editor.py` (a pasta do classificador é a pasta atual ou `CQR_PASTA`).
+- `python3 ferramentas/build.py` monta as telas em `cqr/recursos/` e o pacote `build/codigo-cqr.zip`. Para rodar pelo
+  código: `pip install -r requirements.txt` e `python iniciar_editor.py` (a pasta do classificador é a atual ou `CQR_PASTA`).
 - Testes: `python3 testes/test_python.py`, `node testes/telas.js` (Playwright, com a lista fictícia de
   `testes/lista-exemplo.json`) e `python3 testes/comparar_excel.py <planilha.xlsx>` (compara com a planilha original
   recalculada pelo LibreOffice).
@@ -87,3 +93,8 @@ atualizado, ele apaga sozinho a pasta app e o versao.json que a v2.00 tinha cria
 
 v2.02: corrigido o botão "Importar…" do editor, que não abria a janela de escolher o arquivo. Se alguma ação do editor
 der erro, agora aparece uma mensagem em vez de não acontecer nada.
+
+v3.00: a atualização não cria, troca nem apaga executáveis. Os dois .exe ficam fixos e, ao abrir, usam o código mais
+novo publicado pelo editor na pasta da rede (arquivo oculto). O botão "Carregar nova atualização" baixa só esse código,
+e o classificador aberto mostra o botão para carregar a versão nova. Para passar para a v3.00 é preciso baixar os dois
+.exe uma última vez.

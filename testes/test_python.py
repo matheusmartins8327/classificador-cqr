@@ -20,14 +20,12 @@ EXEMPLO = json.loads((RAIZ / "testes/lista-exemplo.json").read_text(encoding="ut
 
 
 def pacote(versao):
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("Classificador CQR.exe", b"exe-classificador-" + versao.encode())
-        z.writestr("Editor CQR.exe", b"exe-editor-" + versao.encode())
-        z.writestr("app/classificador.html", (RAIZ / "build/classificador.html").read_text(encoding="utf-8").replace(
-            "<title>Classificador CQR</title>", f"<title>Classificador CQR {versao}</title>"))
-        z.writestr("versao.json", json.dumps({"versao": versao}))
-    return buf.getvalue()
+    """Pacote de código como o do GitHub, com outra versão."""
+    destino = TMP / f"codigo-{versao}.zip"
+    import subprocess
+    subprocess.run([sys.executable, str(RAIZ / "ferramentas/build.py"), "--pacote-teste", str(destino), versao],
+                   check=True, capture_output=True)
+    return destino.read_bytes()
 
 
 def teste_publicar():
@@ -76,7 +74,7 @@ def teste_importar():
 
 
 def teste_atualizacao():
-    # "GitHub" de mentira: releases/latest e o pacote
+    # "GitHub" de mentira: releases/latest e o pacote de código
     zipdados = pacote("9.99")
 
     class H(http.server.BaseHTTPRequestHandler):
@@ -86,7 +84,7 @@ def teste_atualizacao():
         def do_GET(self):
             if self.path.endswith("/releases/latest"):
                 corpo = json.dumps({"tag_name": "v9.99", "published_at": "2026-12-20T10:00:00Z", "body": "Notas da versão",
-                                    "assets": [{"name": "classificador-cqr.zip",
+                                    "assets": [{"name": "codigo-cqr.zip",
                                                 "browser_download_url": f"http://127.0.0.1:{porta}/pacote.zip"}]}).encode()
             elif self.path == "/pacote.zip":
                 corpo = zipdados
@@ -102,59 +100,96 @@ def teste_atualizacao():
     porta = srv.server_address[1]
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     atualizacao.API = f"http://127.0.0.1:{porta}"
-    os.environ.pop("http_proxy", None), os.environ.pop("HTTP_PROXY", None)
     os.environ["no_proxy"] = "127.0.0.1"
 
     pasta = TMP / "rede2"
     pasta.mkdir()
+    (pasta / "Classificador CQR.exe").write_bytes(b"exe-original")
     s = atualizacao.situacao(pasta)
-    assert s["erro"] is None and s["ultima"]["versao"] == "9.99" and s["ha_nova"] and not s["tem_exe"], s
-    r = atualizacao.instalar(pasta, url=s["ultima"]["url"], versao="9.99")
-    assert r["ok"], r
-    assert (pasta / "Classificador CQR.exe").read_bytes() == b"exe-classificador-9.99"
-    assert sorted(x.name for x in pasta.iterdir()) == ["Classificador CQR.exe"], list(pasta.iterdir())
-    assert atualizacao.versao_instalada(pasta) == "9.99"
+    assert s["erro"] is None and s["ultima"]["versao"] == "9.99" and s["ha_nova"] and s["pasta"] is None, s
+    r = atualizacao.instalar(pasta, url=s["ultima"]["url"])
+    assert r["ok"] and r["versao"] == "9.99", r
+    # nenhum executável criado, trocado ou apagado: só o pacote de código ao lado
+    assert sorted(x.name for x in pasta.iterdir()) == ["Classificador CQR.exe", "codigo-cqr.zip"]
+    assert (pasta / "Classificador CQR.exe").read_bytes() == b"exe-original"
+    assert atualizacao.versao_na_pasta(pasta) == "9.99"
     s = atualizacao.situacao(pasta)
-    assert s["tem_exe"] and s["ha_nova"]  # este editor (v%s) ainda é mais velho que 9.99
-    # pacote só com os .exe (sem app/ e versao.json) também serve
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("Classificador CQR.exe", b"exe-10")
-        z.writestr("Editor CQR.exe", b"exe-10")
-    assert atualizacao.instalar(pasta, pacote=zipfile.ZipFile(buf), versao="10.00")["ok"]
-    assert atualizacao.versao_instalada(pasta) == "10.00"
-    # pacote incompleto é recusado sem mexer na pasta
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("versao.json", "{}")
-    try:
-        atualizacao.instalar(pasta, pacote=zipfile.ZipFile(buf))
-        raise AssertionError("deveria recusar pacote incompleto")
-    except RuntimeError as e:
-        assert "incompleto" in str(e)
-    publicar.publicar(pasta, EXEMPLO, None)
-    assert '"rev":3' in comum.montar_classificador(pasta)
+    assert not s["ha_nova"] and s["reabrir"], s
+    # pacotes ruins são recusados sem mexer na pasta
+    for ruim, motivo in ((b"nao e zip", "válido"), (_zip({"versao.json": "{}"}), "incompleto"),
+                         (_zip(dict({n: "x" for n in atualizacao.OBRIGATORIOS}, **{"versao.json": '{"versao":"1"}',
+                                                                                     "a.exe": "x"})), "executáveis")):
+        try:
+            atualizacao.instalar(pasta, dados=ruim)
+            raise AssertionError("deveria recusar")
+        except RuntimeError as e:
+            assert motivo in str(e), e
+    assert atualizacao.versao_na_pasta(pasta) == "9.99"
     srv.shutdown()
     print("atualização: ok (editor v%s)" % VERSAO)
 
 
+def _zip(arquivos):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for n, c in arquivos.items():
+            z.writestr(n, c)
+    return buf.getvalue()
+
+
 def teste_limpar_v200():
-    """Pasta como a v2.00 deixava: app/, versao.json, versoes/ e lista.json visíveis."""
+    """Pasta como a v2.00 deixava: app/, versao.json, versoes/ e lista.json visíveis. Executáveis ficam intactos."""
     pasta = TMP / "rede-v200"
     (pasta / "app").mkdir(parents=True)
     (pasta / "app/classificador.html").write_text("x", encoding="utf-8")
     (pasta / "versao.json").write_text('{"versao": "2.00"}', encoding="utf-8")
     (pasta / "versoes").mkdir()
     (pasta / "versoes/lista rev8.json").write_text('{"rev": 8}', encoding="utf-8")
-    (pasta / "versoes/Classificador CQR (antigo).exe").write_bytes(b"x")
     (pasta / "Classificador CQR.exe").write_bytes(b"x")
+    (pasta / "Classificador CQR (antigo).exe").write_bytes(b"x")
     (pasta / "lista.json").write_text(json.dumps(dict(EXEMPLO, rev=9)), encoding="utf-8")
     feito = atualizacao.limpar_pasta(pasta)
-    assert sorted(x.name for x in pasta.iterdir()) == ["Classificador CQR.exe", "lista.json"], feito
+    assert sorted(x.name for x in pasta.iterdir()) == ["Classificador CQR (antigo).exe", "Classificador CQR.exe",
+                                                       "lista.json"], feito
     assert (publicar.pasta_versoes() / "lista rev8.json").exists()
-    assert atualizacao.versao_instalada(pasta) == "2.00"
     assert atualizacao.limpar_pasta(pasta) == []  # de novo: nada a fazer
-    print("limpeza da pasta da v2.00: ok")
+    print("limpeza da pasta da v2.00 (sem tocar em executáveis): ok")
+
+
+def teste_inicializador():
+    """iniciar.py usa o código mais novo da pasta e volta ao embutido se o código da pasta estiver estragado."""
+    import subprocess
+    pasta = TMP / "rede-inic"
+    pasta.mkdir()
+    publicar.publicar(pasta, EXEMPLO, None)
+    saida = TMP / "saida.txt"
+    env = dict(os.environ, CQR_PASTA=str(pasta), CQR_SAIDA=str(saida), CQR_LOCAL=str(TMP / "local"))
+
+    def rodar():
+        saida.unlink(missing_ok=True)
+        r = subprocess.run([sys.executable, str(RAIZ / "iniciar_classificador.py"), "--verificar"],
+                           capture_output=True, text=True, env=env, cwd=TMP)
+        assert r.returncode == 0, r.stderr
+        return saida.read_text(encoding="utf-8")
+
+    assert f"versao={VERSAO}" in rodar()  # sem código na pasta: o embutido
+    (pasta / "codigo-cqr.zip").write_bytes(pacote("99.00"))
+    assert "versao=99.00" in rodar()  # código mais novo na pasta
+    (pasta / "codigo-cqr.zip").write_bytes(pacote("1.00"))
+    assert f"versao={VERSAO}" in rodar()  # código mais velho: ignora
+    estragado = _zip({"versao.json": '{"versao": "98.00"}', "cqr/__init__.py": "raise ImportError('quebrado')",
+                      "app_classificador.py": "x"})
+    (pasta / "codigo-cqr.zip").write_bytes(estragado)
+    assert f"versao={VERSAO}" in rodar()  # estragado: volta ao embutido
+    # o editor procura o código na pasta guardada na configuração
+    gravar = pathlib.Path(os.environ["CQR_CONFIG"]) / "Classificador CQR"
+    gravar.mkdir(parents=True, exist_ok=True)
+    (gravar / "config.json").write_text(json.dumps({"pasta": str(pasta)}), encoding="utf-8")
+    (pasta / "codigo-cqr.zip").write_bytes(pacote("99.00"))
+    r = subprocess.run([sys.executable, str(RAIZ / "iniciar_editor.py"), "--verificar"], capture_output=True, text=True,
+                       env=dict(env, CQR_PASTA=""), cwd=TMP)
+    assert r.returncode == 0 and "versao=99.00" in saida.read_text(encoding="utf-8"), r.stderr
+    print("inicializador (código novo, antigo e estragado): ok")
 
 
 def teste_filtros_janela():
@@ -171,7 +206,7 @@ def teste_programas():
     pasta = TMP / "rede1"
     for prog in ("app_classificador.py", "app_editor.py"):
         r = subprocess.run([sys.executable, str(RAIZ / prog), "--verificar"], capture_output=True, text=True,
-                           env=dict(os.environ, CQR_PASTA=str(pasta)), cwd=RAIZ)
+                           env=dict(os.environ, CQR_PASTA=str(pasta), CQR_SAIDA=""), cwd=RAIZ)
         assert r.returncode == 0 and r.stdout.startswith("ok"), (prog, r.stdout, r.stderr)
     print("programas (--verificar): ok")
 
@@ -181,5 +216,6 @@ if __name__ == "__main__":
     teste_importar()
     teste_atualizacao()
     teste_limpar_v200()
+    teste_inicializador()
     teste_filtros_janela()
     teste_programas()
