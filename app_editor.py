@@ -8,6 +8,8 @@ from cqr.importar import importar
 from cqr.publicar import Conflito, publicar
 
 CONFIG = "config.json"
+# filtro da janela "Abrir": o nome só pode ter letras e espaços (vírgula faz o pywebview recusar o filtro)
+TIPOS_IMPORTAR = ("Planilha ou classificador antigo (*.xlsx;*.xlsm;*.html;*.htm;*.json)", "Todos os arquivos (*.*)")
 RASCUNHO = "rascunho.json"
 janela = None
 
@@ -41,8 +43,7 @@ class Api:
 
     def importar(self):
         import webview
-        r = janela.create_file_dialog(webview.FileDialog.OPEN, file_types=(
-            "Planilha, classificador antigo ou lista (*.xlsx;*.xlsm;*.html;*.htm;*.json)", "Todos os arquivos (*.*)"))
+        r = janela.create_file_dialog(webview.FileDialog.OPEN, file_types=TIPOS_IMPORTAR)
         if not r:
             return None
         try:

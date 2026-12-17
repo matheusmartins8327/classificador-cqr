@@ -122,7 +122,20 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var copia = function (o) { return o == null ? o : JSON.parse(JSON.stringify(o)); };
-  function api() { return window.pywebview.api; }
+  // toda chamada ao programa mostra o erro na tela em vez de falhar em silêncio
+  function api() {
+    var real = window.pywebview.api, embrulho = {};
+    Object.keys(real).forEach(function (nome) {
+      embrulho[nome] = function () {
+        return real[nome].apply(real, arguments).catch(function (e) {
+          var texto = (e && (e.message || e.name)) || String(e);
+          alert("Erro ao executar \"" + nome + "\": " + texto);
+          throw e;
+        });
+      };
+    });
+    return embrulho;
+  }
 
   var est = null;       // estado da pasta (vindo do programa)
   var base = null;      // lista publicada na pasta (null se ainda não há)

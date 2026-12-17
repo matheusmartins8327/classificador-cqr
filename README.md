@@ -84,3 +84,6 @@ antigo. A lista de defeitos saiu do repositório e passou a ficar só na pasta d
 v2.01: na pasta da rede fica só o Classificador CQR.exe. A tela passou para dentro do programa, a lista fica num
 arquivo oculto ao lado dele e as revisões anteriores vão para o computador do administrador. Ao abrir o editor
 atualizado, ele apaga sozinho a pasta app e o versao.json que a v2.00 tinha criado.
+
+v2.02: corrigido o botão "Importar…" do editor, que não abria a janela de escolher o arquivo. Se alguma ação do editor
+der erro, agora aparece uma mensagem em vez de não acontecer nada.

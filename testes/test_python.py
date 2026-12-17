@@ -157,6 +157,15 @@ def teste_limpar_v200():
     print("limpeza da pasta da v2.00: ok")
 
 
+def teste_filtros_janela():
+    """Os filtros da janela "Abrir" precisam passar na validação do pywebview (senão o botão não faz nada)."""
+    from webview.util import parse_file_type
+    import app_editor
+    for t in app_editor.TIPOS_IMPORTAR:
+        parse_file_type(t)
+    print("filtros da janela Abrir: ok")
+
+
 def teste_programas():
     import subprocess
     pasta = TMP / "rede1"
@@ -172,4 +181,5 @@ if __name__ == "__main__":
     teste_importar()
     teste_atualizacao()
     teste_limpar_v200()
+    teste_filtros_janela()
     teste_programas()
