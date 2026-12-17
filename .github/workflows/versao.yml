@@ -23,6 +23,9 @@ jobs:
           echo "versao=$v" >> "$GITHUB_OUTPUT"
           if gh release view "v$v" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "nova=false" >> "$GITHUB_OUTPUT"; echo "v$v já publicada"
+            # mantém as notas da versão iguais ao parágrafo do README
+            python3 ferramentas/notas.py "v$v" > notas.txt
+            gh release edit "v$v" --repo "$GITHUB_REPOSITORY" --notes-file notas.txt
           else
             echo "nova=true" >> "$GITHUB_OUTPUT"; echo "v$v será publicada"
           fi
