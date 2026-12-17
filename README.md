@@ -14,7 +14,7 @@ oculto (`lista.json`), junto com o código atualizado (`codigo-cqr.zip`, também
 (`%APPDATA%\Classificador CQR\versoes`).
 
 ## Instalação (uma vez só)
-1. Na [última versão](https://github.com/MatheusQuinelato/classificador-cqr/releases/latest), baixe o
+1. Na [última versão](https://github.com/matheusmartins8327/classificador-cqr/releases/latest), baixe o
    **Editor CQR.exe** e o **Classificador CQR.exe** (o GitHub troca os espaços do nome por pontos; pode renomear).
    O programa não é assinado digitalmente: na primeira vez o Windows pode mostrar "O Windows protegeu o computador";
    clique em **Mais informações → Executar assim mesmo**.
@@ -100,3 +100,5 @@ e o classificador aberto mostra o botão para carregar a versão nova. Para pass
 .exe uma última vez.
 
 v3.01: o botão "Nova peça" passou a se chamar "Limpar Seleção" e limpa na hora, sem perguntar se o texto foi copiado.
+
+v3.02: o repositório mudou para a conta matheusmartins8327. O editor passa a buscar as atualizações no endereço novo.
