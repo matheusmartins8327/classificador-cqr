@@ -10,9 +10,10 @@ from . import VERSAO
 
 NOME_EXE_CLASSIFICADOR = "Classificador CQR.exe"
 NOME_EXE_EDITOR = "Editor CQR.exe"
-LISTA = "lista.json"            # lista de defeitos publicada (na pasta da rede)
-MODELO = "app/classificador.html"  # tela das inspetoras (na pasta da rede, trocada pela atualização)
-VERSAO_PASTA = "versao.json"    # versão do programa instalada na pasta da rede
+# Na pasta da rede aparece só o Classificador CQR.exe; a lista fica ao lado dele, como arquivo oculto.
+LISTA = "lista.json"
+# deixados pela v2.00 na pasta da rede e apagados pelo editor a partir da v2.01
+ANTIGOS = ("app", "versao.json")
 
 
 def recurso(nome):
@@ -47,7 +48,22 @@ def ler_json(caminho, padrao=None):
         return padrao
 
 
-def gravar_atomico(caminho, conteudo):
+def ocultar(caminho, sim=True):
+    """Liga (ou desliga) o atributo "oculto" do Windows. Fora do Windows não faz nada."""
+    if sys.platform != "win32" or not os.path.exists(caminho):
+        return
+    import ctypes
+    k32 = ctypes.windll.kernel32
+    k32.GetFileAttributesW.restype = ctypes.c_uint32
+    atual = k32.GetFileAttributesW(str(caminho))
+    if atual == 0xFFFFFFFF:
+        return
+    novo = (atual | 0x2) if sim else (atual & ~0x2)
+    if novo != atual:
+        k32.SetFileAttributesW(str(caminho), novo)
+
+
+def gravar_atomico(caminho, conteudo, oculto=False):
     """Grava num temporário da mesma pasta e troca de uma vez: quem lê nunca pega o arquivo pela metade."""
     caminho = pathlib.Path(caminho)
     caminho.parent.mkdir(parents=True, exist_ok=True)
@@ -56,9 +72,14 @@ def gravar_atomico(caminho, conteudo):
     try:
         with os.fdopen(fd, "wb") as f:
             f.write(dados)
+        if oculto:
+            ocultar(tmp)
+            ocultar(caminho, False)  # o Windows pode recusar trocar um arquivo oculto
         for tentativa in range(20):  # alguém pode estar lendo naquele instante (rede)
             try:
                 os.replace(tmp, caminho)
+                if oculto:
+                    ocultar(caminho)
                 return
             except PermissionError:
                 if tentativa == 19:
@@ -69,26 +90,13 @@ def gravar_atomico(caminho, conteudo):
             os.remove(tmp)
 
 
-def gravar_json(caminho, obj):
-    gravar_atomico(caminho, json.dumps(obj, ensure_ascii=False, indent=1))
+def gravar_json(caminho, obj, oculto=False):
+    gravar_atomico(caminho, json.dumps(obj, ensure_ascii=False, indent=1), oculto)
 
 
 def json_embutido(obj):
     # "<" escapado para nunca fechar a tag <script> em que o JSON fica
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-
-
-def modelo_classificador(pasta):
-    """Tela das inspetoras: a da pasta da rede (atualizada pelo editor) ou, na falta, a que veio no .exe."""
-    p = pathlib.Path(pasta) / MODELO
-    if p.exists():
-        return p.read_text(encoding="utf-8")
-    return recurso("classificador.html").read_text(encoding="utf-8")
-
-
-def versao_da_pasta(pasta):
-    v = ler_json(pathlib.Path(pasta) / VERSAO_PASTA, {}) or {}
-    return v.get("versao")
 
 
 def montar_classificador(pasta, dados=None, app=True):
@@ -99,8 +107,8 @@ def montar_classificador(pasta, dados=None, app=True):
     if dados is None:
         return pagina_aviso("A lista de defeitos ainda não foi publicada",
                             f"Não há {LISTA} na pasta {pasta}. Peça ao administrador para publicar a lista pelo Editor CQR.")
-    html = modelo_classificador(pasta)
-    config = {"app": app, "versao": versao_da_pasta(pasta) or VERSAO}
+    html = recurso("classificador.html").read_text(encoding="utf-8")  # a tela vai dentro do .exe
+    config = {"app": app, "versao": VERSAO}
     html = html.replace("/*@APP@*/", "window.CQR = " + json_embutido(config) + ";", 1)
     return html.replace("@DADOS@", json_embutido(dados), 1)
 

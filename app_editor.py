@@ -25,6 +25,8 @@ class Api:
     def estado(self):
         p = pasta()
         ok = bool(p) and p.is_dir()
+        if ok:
+            atualizacao.limpar_pasta(p)  # na pasta da rede fica só o Classificador CQR.exe
         return {"pasta": str(p) if p else None, "pasta_ok": ok, "versao": VERSAO,
                 "lista": ler_json(p / LISTA) if ok else None}
 

@@ -6,11 +6,12 @@ comentários CQR", sem a tradução.
 
 | Programa | Onde fica | Quem usa |
 |---|---|---|
-| **Classificador CQR.exe** | Na pasta da rede, junto com a lista (`lista.json`) e a tela (`app/`) | Inspetoras, por um atalho |
+| **Classificador CQR.exe** | Na pasta da rede (é o único arquivo visível lá) | Inspetoras, por um atalho |
 | **Editor CQR.exe** | No computador do administrador | Administrador |
 
-A lista de defeitos não fica neste repositório: ela existe só na pasta da rede, e o editor guarda as revisões
-anteriores em `versoes/`.
+A lista de defeitos não fica neste repositório: ela fica na pasta da rede, ao lado do Classificador, como arquivo
+oculto (`lista.json`). As revisões anteriores ficam no computador do administrador
+(`%APPDATA%\Classificador CQR\versoes`).
 
 ## Instalação (uma vez só)
 1. Baixe o **Editor CQR.exe** da [última versão](https://github.com/MatheusQuinelato/classificador-cqr/releases/latest)
@@ -30,7 +31,7 @@ Os programas usam o WebView2 da Microsoft, que já vem no Windows 10 e 11.
 - **Programa novo**: quando houver uma versão nova no GitHub, o editor mostra "Há uma versão nova para instalar" com o
   que mudou. Clique em **Carregar nova atualização**: ele atualiza o Classificador na pasta da rede e o próprio editor
   (feche e abra o editor depois). Se o Classificador.exe estiver aberto em algum computador e o Windows não deixar trocar,
-  o editor avisa; a tela nova já vale, e o .exe é trocado ao clicar de novo quando estiver fechado.
+  o editor avisa; clique de novo quando estiver fechado.
 - **Lista nova**: ao publicar, quem estiver com o classificador aberto vê o botão amarelo "Nova lista rev. X: clique
   para carregar" (a janela confere a pasta a cada 30 segundos). Quem abrir depois já pega a lista nova.
 
@@ -79,3 +80,7 @@ v2.00: viraram programas do Windows (Classificador CQR.exe e Editor CQR.exe). O 
 de lá a lista e a tela; avisa quando há lista nova. O editor ganhou o botão "Carregar nova atualização", que baixa a
 última versão do GitHub e atualiza a pasta da rede e o próprio editor, e a importação da planilha ou do classificador
 antigo. A lista de defeitos saiu do repositório e passou a ficar só na pasta da rede.
+
+v2.01: na pasta da rede fica só o Classificador CQR.exe. A tela passou para dentro do programa, a lista fica num
+arquivo oculto ao lado dele e as revisões anteriores vão para o computador do administrador. Ao abrir o editor
+atualizado, ele apaga sozinho a pasta app e o versao.json que a v2.00 tinha criado.

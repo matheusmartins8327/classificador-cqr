@@ -3,9 +3,11 @@
 Programas do Windows (independentes do sistema de invoices) para as inspetoras do CQR montarem o texto dos defeitos e a
 classificação A/B/C/D que vão para o MEGA. Tudo em português do Brasil.
 
-- `Classificador CQR.exe` roda da pasta da rede e monta a tela a cada abertura com `app/classificador.html` + `lista.json`
-  dessa pasta (`cqr.comum.montar_classificador`). `Editor CQR.exe` (computador do administrador) publica a lista
-  (`cqr.publicar`, revisão anterior em `versoes/`) e instala atualizações baixadas do GitHub Releases (`cqr.atualizacao`).
+- Na pasta da rede o usuário quer **só o `Classificador CQR.exe` visível**: nada de criar outros arquivos ou pastas lá.
+  A tela vai dentro do .exe; a lista é `lista.json` **oculto** ao lado dele (`cqr.comum.montar_classificador`).
+  `Editor CQR.exe` (computador do administrador) publica a lista (`cqr.publicar`; revisões anteriores e versão
+  instalada ficam em `%APPDATA%\Classificador CQR`), instala atualizações do GitHub Releases e limpa a pasta
+  (`cqr.atualizacao`). O pacote ainda leva `app/` e `versao.json` só para o editor v2.00 conseguir atualizar.
 - Telas em `src/` (pywebview: a página fala com o Python por `window.pywebview.api`); `python3 ferramentas/build.py`
   monta `build/`. Regras em `src/regras.js`, iguais às da planilha rev8: não mudar ordem nem formato do texto sem pedido.
 - O repositório é **público**: nunca colocar a lista real de defeitos, planilhas, caminhos da rede, senhas ou dados de

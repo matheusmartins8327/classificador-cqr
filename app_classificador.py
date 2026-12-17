@@ -1,13 +1,13 @@
 """Classificador CQR (programa das inspetoras).
 
-Fica na pasta da rede junto com lista.json e app/; cada computador abre por um atalho.
-Lê a tela e a lista da pasta ao abrir, então mudanças publicadas pelo editor valem sem instalar nada.
+Fica na pasta da rede (só ele aparece lá; a lista fica ao lado, oculta); cada computador abre por um atalho.
+A tela vai dentro do .exe; a lista é lida da pasta ao abrir e conferida a cada 30 s.
 """
 import sys
 
 from cqr import VERSAO
 from cqr.comum import (LISTA, copiar_area_transferencia, gravar_json, ler_json, montar_classificador, pasta_config,
-                       pasta_do_programa, versao_da_pasta)
+                       pasta_do_programa)
 
 PASTA = pasta_do_programa()
 HIST = "historico.json"
@@ -19,9 +19,9 @@ class Api:
         return copiar_area_transferencia(texto)
 
     def situacao(self):
-        """Revisão da lista e versão do programa publicadas agora na pasta (para avisar quando mudarem)."""
+        """Revisão da lista publicada agora na pasta (para avisar quando mudar)."""
         dados = ler_json(PASTA / LISTA) or {}
-        return {"rev": dados.get("rev"), "versao": versao_da_pasta(PASTA) or VERSAO}
+        return {"rev": dados.get("rev"), "versao": VERSAO}
 
     def recarregar(self):
         janela.load_html(montar_classificador(PASTA))

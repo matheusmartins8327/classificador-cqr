@@ -43,7 +43,12 @@ def teste_publicar():
     except publicar.Conflito as e:
         assert "rev. 3" in str(e)
     assert publicar.publicar(pasta, nova, 3) == 4
-    assert json.loads((pasta / "versoes/lista rev3.json").read_text(encoding="utf-8"))["rev"] == 3
+    # a revisão anterior vai para o computador do administrador, não para a pasta da rede
+    assert json.loads((publicar.pasta_versoes() / "lista rev3.json").read_text(encoding="utf-8"))["rev"] == 3
+    assert sorted(x.name for x in pasta.iterdir()) == ["lista.json"]
+    if sys.platform == "win32":  # no Windows a lista fica oculta, inclusive depois de regravada
+        import ctypes
+        assert ctypes.windll.kernel32.GetFileAttributesW(str(pasta / "lista.json")) & 0x2
     assert comum.ler_json(pasta / "lista.json")["rev"] == 4
     html = comum.montar_classificador(pasta)
     assert '"rev":4' in html and "window.CQR = " in html and "@DADOS@" not in html and "/*@APP@*/" not in html
@@ -107,10 +112,17 @@ def teste_atualizacao():
     r = atualizacao.instalar(pasta, url=s["ultima"]["url"], versao="9.99")
     assert r["ok"], r
     assert (pasta / "Classificador CQR.exe").read_bytes() == b"exe-classificador-9.99"
-    assert "Classificador CQR 9.99" in (pasta / "app/classificador.html").read_text(encoding="utf-8")
-    assert comum.versao_da_pasta(pasta) == "9.99"
+    assert sorted(x.name for x in pasta.iterdir()) == ["Classificador CQR.exe"], list(pasta.iterdir())
+    assert atualizacao.versao_instalada(pasta) == "9.99"
     s = atualizacao.situacao(pasta)
     assert s["tem_exe"] and s["ha_nova"]  # este editor (v%s) ainda é mais velho que 9.99
+    # pacote só com os .exe (sem app/ e versao.json) também serve
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("Classificador CQR.exe", b"exe-10")
+        z.writestr("Editor CQR.exe", b"exe-10")
+    assert atualizacao.instalar(pasta, pacote=zipfile.ZipFile(buf), versao="10.00")["ok"]
+    assert atualizacao.versao_instalada(pasta) == "10.00"
     # pacote incompleto é recusado sem mexer na pasta
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
@@ -120,11 +132,29 @@ def teste_atualizacao():
         raise AssertionError("deveria recusar pacote incompleto")
     except RuntimeError as e:
         assert "incompleto" in str(e)
-    # a tela do classificador passa a vir da pasta
     publicar.publicar(pasta, EXEMPLO, None)
-    assert "Classificador CQR 9.99" in comum.montar_classificador(pasta)
+    assert '"rev":3' in comum.montar_classificador(pasta)
     srv.shutdown()
     print("atualização: ok (editor v%s)" % VERSAO)
+
+
+def teste_limpar_v200():
+    """Pasta como a v2.00 deixava: app/, versao.json, versoes/ e lista.json visíveis."""
+    pasta = TMP / "rede-v200"
+    (pasta / "app").mkdir(parents=True)
+    (pasta / "app/classificador.html").write_text("x", encoding="utf-8")
+    (pasta / "versao.json").write_text('{"versao": "2.00"}', encoding="utf-8")
+    (pasta / "versoes").mkdir()
+    (pasta / "versoes/lista rev8.json").write_text('{"rev": 8}', encoding="utf-8")
+    (pasta / "versoes/Classificador CQR (antigo).exe").write_bytes(b"x")
+    (pasta / "Classificador CQR.exe").write_bytes(b"x")
+    (pasta / "lista.json").write_text(json.dumps(dict(EXEMPLO, rev=9)), encoding="utf-8")
+    feito = atualizacao.limpar_pasta(pasta)
+    assert sorted(x.name for x in pasta.iterdir()) == ["Classificador CQR.exe", "lista.json"], feito
+    assert (publicar.pasta_versoes() / "lista rev8.json").exists()
+    assert atualizacao.versao_instalada(pasta) == "2.00"
+    assert atualizacao.limpar_pasta(pasta) == []  # de novo: nada a fazer
+    print("limpeza da pasta da v2.00: ok")
 
 
 def teste_programas():
@@ -141,4 +171,5 @@ if __name__ == "__main__":
     teste_publicar()
     teste_importar()
     teste_atualizacao()
+    teste_limpar_v200()
     teste_programas()

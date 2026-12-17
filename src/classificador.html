@@ -407,7 +407,6 @@
     api().situacao().then(function (s) {
       var novo = [];
       if (s.rev != null && s.rev !== dados.rev) novo.push("lista rev. " + s.rev);
-      if (s.versao && CFG.versao && s.versao !== CFG.versao) novo.push("programa v" + s.versao);
       var b = $("btn-atualizar");
       b.classList.toggle("oculto", !novo.length);
       b.textContent = "Nova " + novo.join(" e ") + ": clique para carregar";
