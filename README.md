@@ -47,7 +47,7 @@ Os programas usam o WebView2 da Microsoft, que já vem no Windows 10 e 11.
 - Cotas: grade de letras A–Z em "Corrigir cota" e "Refugo de cota". Uma letra não fica nos dois ao mesmo tempo.
 - **Limpeza** substitui todo o texto por LIMPEZA (classificação A) e desliga o resto.
 - **Reclassificado como**: texto livre; vai em maiúsculas no fim do texto.
-- O texto aparece no alto, com a classificação ao lado. **Copiar texto** copia para colar no MEGA; **Nova peça** limpa tudo.
+- O texto aparece no alto, com a classificação ao lado. **Copiar texto** copia para colar no MEGA; **Limpar Seleção** limpa tudo, sem pedir confirmação.
 - **Últimos copiados** mostra os 10 últimos textos deste computador, para recuperar um texto colado errado.
 
 ## Regras (iguais às da planilha)
@@ -98,3 +98,5 @@ v3.00: a atualização não cria, troca nem apaga executáveis. Os dois .exe fic
 novo publicado pelo editor na pasta da rede (arquivo oculto). O botão "Carregar nova atualização" baixa só esse código,
 e o classificador aberto mostra o botão para carregar a versão nova. Para passar para a v3.00 é preciso baixar os dois
 .exe uma última vez.
+
+v3.01: o botão "Nova peça" passou a se chamar "Limpar Seleção" e limpa na hora, sem perguntar se o texto foi copiado.

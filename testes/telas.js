@@ -101,7 +101,8 @@ function apiFalsa(estadoInicial) {
   let perguntou = false;
   p.once("dialog", (d) => { perguntou = true; d.accept(); });
   await p.click("#nova");
-  assert.ok(perguntou);
+  assert.ok(!perguntou);
+  p.removeAllListeners("dialog");
   assert.equal(await texto(), "OK");
   assert.equal(await p.isVisible("#btn-atualizar"), false);
   assert.deepEqual(erros, []);

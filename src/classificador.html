@@ -112,7 +112,7 @@
   </div>
   <div class="acoes">
     <button class="btn" id="copiar-texto" type="button">Copiar texto</button>
-    <button class="btn sec" id="nova" type="button">Nova peça</button>
+    <button class="btn sec" id="nova" type="button">Limpar Seleção</button>
   </div>
 </section>
 
@@ -349,7 +349,6 @@
     copiar(r.texto).then(function () { copiado = true; atualizar(); guardarHistorico(r); }, falhaCopia);
   });
   $("nova").addEventListener("click", function () {
-    if ((temDefeito() || sel.limpeza) && !copiado && !confirm("O texto desta peça ainda não foi copiado. Limpar mesmo assim?")) return;
     sel = Regras.selecaoVazia();
     $("reclass").value = "";
     limparBusca();
