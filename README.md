@@ -106,3 +106,5 @@ v3.02: o repositório mudou para a conta matheusmartins8327. O editor passa a bu
 v3.03: corrigido o aviso "Failed to remove temporary directory" que aparecia e travava o programa ao clicar para reabrir depois de uma atualização. A cópia nova agora abre com a sua própria pasta temporária.
 
 v3.04: novas cores das classificações: B em laranja e C em azul, com o texto em preto.
+
+v3.05: os dois programas podem ser fixados na barra de tarefas (botão direito no ícone com o programa aberto → Fixar na barra de tarefas); o ícone fixado abre o .exe certo, mesmo na pasta da rede. O editor abre um pouco mais rápido (a leitura de planilhas só é carregada ao importar).

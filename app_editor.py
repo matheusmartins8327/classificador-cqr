@@ -3,6 +3,7 @@ import pathlib
 import sys
 
 from cqr import VERSAO, atualizacao
+from cqr import barra
 from cqr.comum import (LISTA, gravar_json, ler_json, montar_classificador, pasta_config, reabrir_programa, recurso,
                        registrar_verificacao)
 from cqr.importar import importar
@@ -98,15 +99,16 @@ def main():
     global janela
     html = recurso("editor.html").read_text(encoding="utf-8")
     import webview
-    import openpyxl  # noqa: F401  (importação da planilha)
     if "--verificar" in sys.argv:
+        import openpyxl  # noqa: F401  (confere que a leitura da planilha está no .exe; no uso normal só ao importar)
         if "@REGRAS@" in html or not recurso("classificador.html").exists():
             sys.exit(1)
         registrar_verificacao(f"ok versao={VERSAO} tela={len(html)}")
         return
+    barra.preparar("editor")
     janela = webview.create_window(f"Editor CQR v{VERSAO}", html=html, js_api=Api(), width=1300, height=850,
                                    min_size=(900, 600), text_select=True)
-    webview.start()
+    webview.start(barra.identificar_janela, ("editor",))
 
 
 if __name__ == "__main__":

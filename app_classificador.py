@@ -8,6 +8,7 @@ import sys
 
 from cqr import VERSAO
 from cqr.atualizacao import versao_na_pasta
+from cqr import barra
 from cqr.comum import (LISTA, copiar_area_transferencia, gravar_json, ler_json, montar_classificador, pasta_config,
                        pasta_do_programa, reabrir_programa, registrar_verificacao)
 
@@ -46,9 +47,10 @@ def main():
     if "--verificar" in sys.argv:  # usado no GitHub para conferir o .exe montado (sai com código 0)
         registrar_verificacao(f"ok versao={VERSAO} tela={len(html)}")
         return
+    barra.preparar("classificador")
     janela = webview.create_window("Classificador CQR", html=html, js_api=Api(), width=1366, height=768,
                                    min_size=(1000, 600), maximized=True, text_select=True)
-    webview.start()
+    webview.start(barra.identificar_janela, ("classificador",))
 
 
 if __name__ == "__main__":

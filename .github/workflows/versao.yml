@@ -77,10 +77,33 @@ jobs:
           if (-not ((Rodar "teste-rede/Classificador CQR.exe") -match "versao=$v")) { throw "classificador" }
           python ferramentas/build.py --pacote-teste teste-rede/codigo-cqr.zip 99.00
           if (-not ((Rodar "teste-rede/Classificador CQR.exe") -match "versao=99.00")) { throw "não usou o código da pasta" }
+      - name: Medir o tempo de abertura (informativo)
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $env:CQR_LOCAL = "$PWD/teste-local"; $env:CQR_CONFIG = "$PWD/teste-config"; $env:CQR_SAIDA = "$PWD/saida.txt"
+          Remove-Item -ErrorAction SilentlyContinue teste-rede/codigo-cqr.zip
+          pyinstaller --noconfirm --onedir --windowed --paths . --add-data "cqr/recursos;cqr/recursos" --collect-submodules cqr --hidden-import app_classificador --distpath dist-pasta --workpath build-pasta --name "Classificador CQR" iniciar_classificador.py 2>$null
+          Copy-Item testes/lista-exemplo.json "dist-pasta/Classificador CQR/lista.json"
+          function Medir($exe, $vezes) {
+            $t = @(); for ($i = 0; $i -lt $vezes; $i++) {
+              $t += (Measure-Command { Start-Process -FilePath $exe -ArgumentList "--verificar" -Wait }).TotalSeconds }
+            return ($t | ForEach-Object { "{0:N2}" -f $_ }) -join " / "
+          }
+          $linhas = @(
+            "Tempo até o programa estar pronto para abrir a janela (segundos; 5 aberturas seguidas):",
+            "Classificador .exe único (como hoje), na pasta: " + (Medir "teste-rede/Classificador CQR.exe" 5),
+            "Classificador em pasta, sem descompactar: " + (Medir "dist-pasta/Classificador CQR/Classificador CQR.exe" 5),
+            "Tamanho do .exe único: {0:N1} MB" -f ((Get-Item "dist/Classificador CQR.exe").Length / 1MB),
+            "Tamanho da versão em pasta: {0:N1} MB" -f ((Get-ChildItem -Recurse "dist-pasta/Classificador CQR" | Measure-Object Length -Sum).Sum / 1MB)
+          )
+          $linhas | Set-Content -Encoding utf8 medicoes.txt
+          $linhas | ForEach-Object { Write-Host $_ }
       - name: Publicar a versão
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python ferramentas/notas.py "$VERSAO" > notas.txt
-          gh release create "$VERSAO" build/codigo-cqr.zip "dist/Classificador CQR.exe" "dist/Editor CQR.exe" --target "$GITHUB_SHA" --title "Classificador CQR $VERSAO" --notes-file notas.txt
+          extras=""; [ -f medicoes.txt ] && extras="medicoes.txt"
+          gh release create "$VERSAO" build/codigo-cqr.zip "dist/Classificador CQR.exe" "dist/Editor CQR.exe" $extras --target "$GITHUB_SHA" --title "Classificador CQR $VERSAO" --notes-file notas.txt

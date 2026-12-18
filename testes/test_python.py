@@ -219,6 +219,28 @@ def teste_reabrir():
     print("reabrir (sem herdar a pasta temporária): ok")
 
 
+def teste_barra():
+    from cqr import barra
+    v = barra.valores_da_janela("classificador")
+    assert v[barra.PID_ID] == "Quinelato.ClassificadorCQR" and v[barra.PID_NOME] == "Classificador CQR", v
+    assert v[barra.PID_COMANDO].startswith('"') and v[barra.PID_ICONE].endswith(",0"), v
+    if sys.platform != "win32":
+        print("barra de tarefas: ok (só os valores; a janela é testada no Windows)")
+        return
+    import ctypes
+    u = ctypes.windll.user32
+    u.CreateWindowExW.restype = ctypes.c_void_p
+    hwnd = u.CreateWindowExW(0, "STATIC", "teste", 0x10000000 | 0x00C00000, 0, 0, 200, 100, None, None, None, None)
+    assert hwnd
+    ctypes.oledll.ole32.CoInitialize(None)
+    assert hwnd in barra._janelas_do_processo()
+    barra.gravar_propriedades(hwnd, v)
+    lido = barra.ler_propriedades(hwnd, list(v))
+    assert lido == v, (lido, v)
+    u.DestroyWindow(ctypes.c_void_p(hwnd))
+    print("barra de tarefas (janela do Windows): ok")
+
+
 if __name__ == "__main__":
     teste_publicar()
     teste_importar()
@@ -227,4 +249,5 @@ if __name__ == "__main__":
     teste_inicializador()
     teste_filtros_janela()
     teste_reabrir()
+    teste_barra()
     teste_programas()
