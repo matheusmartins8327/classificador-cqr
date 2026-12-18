@@ -156,7 +156,7 @@ def criar_atalho(app, exe):
     app_id, nome = IDS[app]
     lnk = os.path.join(pasta_atalhos(), f"{nome}.lnk")
     exe = os.path.abspath(str(exe))
-    if os.path.exists(lnk) and ler_atalho(lnk) == exe:
+    if os.path.exists(lnk) and mesmo_caminho(ler_atalho(lnk), exe):
         return lnk
     os.makedirs(os.path.dirname(lnk), exist_ok=True)
     try:
@@ -196,6 +196,13 @@ def criar_atalho(app, exe):
     finally:
         _metodo(link, 2)(link)
     return lnk
+
+
+def mesmo_caminho(a, b):
+    """Compara caminhos do Windows (maiúsculas e nomes curtos como RUNNER~1 não contam)."""
+    if not a or not b:
+        return False
+    return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
 
 
 def ler_atalho(lnk):

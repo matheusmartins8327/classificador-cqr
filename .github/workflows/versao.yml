@@ -58,7 +58,7 @@ jobs:
           foreach ($par in @(@("classificador", "Classificador CQR"), @("editor", "Editor CQR"))) {
             $curto = $par[0]; $nome = $par[1]
             # 1) o programa em pasta (abre sem descompactar), que vira a cópia local de cada computador
-            pyinstaller @base --onedir --distpath dist-local --workpath build-local --specpath build-local --name $nome "iniciar_$curto.py"
+            pyinstaller @base --onedir --distpath dist-local --workpath build-local --name $nome "iniciar_$curto.py"
             if ($LASTEXITCODE -ne 0) { throw "onedir $curto" }
             python ferramentas/empacotar_local.py $curto "dist-local/$nome" "build/local-$curto"
             # 2) o .exe único distribuído, levando a cópia local dentro

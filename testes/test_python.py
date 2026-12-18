@@ -243,7 +243,7 @@ def teste_barra():
     alvo = os.path.join(pasta, "Classificador CQR.exe")
     open(alvo, "wb").close()
     lnk = barra.criar_atalho("app_classificador", alvo)
-    assert lnk.endswith("Classificador CQR.lnk") and barra.ler_atalho(lnk) == os.path.abspath(alvo), lnk
+    assert lnk.endswith("Classificador CQR.lnk") and barra.mesmo_caminho(barra.ler_atalho(lnk), alvo), (lnk, barra.ler_atalho(lnk), alvo)
     assert barra.criar_atalho("app_classificador", alvo) == lnk  # já existe: não recria
     del os.environ["CQR_ATALHOS"]
     print("barra de tarefas (janela do Windows): ok")
@@ -269,7 +269,8 @@ def teste_copia_local():
     sys.executable = str(rede / nome)
     try:
         exe = iniciar._instalar_local("app_classificador", pacote("classificador-1", b"um"))
-        assert exe.read_bytes() == b"um" and (exe.parent / "pasta-da-rede.txt").read_text(encoding="utf-8") == str(rede)
+        anotada = (exe.parent / "pasta-da-rede.txt").read_text(encoding="utf-8")
+        assert exe.read_bytes() == b"um" and os.path.realpath(anotada) == os.path.realpath(rede), anotada
         assert iniciar._instalar_local("app_classificador", base / "classificador-1") == exe  # já instalada
         exe2 = iniciar._instalar_local("app_classificador", pacote("classificador-2", b"dois"))
         assert exe2 == exe and exe.read_bytes() == b"dois", "o caminho fica o mesmo (atalho e ícone fixado)"
