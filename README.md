@@ -104,3 +104,5 @@ v3.01: o botão "Nova peça" passou a se chamar "Limpar Seleção" e limpa na ho
 v3.02: o repositório mudou para a conta matheusmartins8327. O editor passa a buscar as atualizações no endereço novo.
 
 v3.03: corrigido o aviso "Failed to remove temporary directory" que aparecia e travava o programa ao clicar para reabrir depois de uma atualização. A cópia nova agora abre com a sua própria pasta temporária.
+
+v3.04: novas cores das classificações: B em laranja e C em azul, com o texto em preto.

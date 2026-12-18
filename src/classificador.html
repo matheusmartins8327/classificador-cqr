@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Classificador CQR</title>
 <style>
-  :root { --b: #e9b500; --b-claro: #fff4c7; --c: #ea7a12; --c-claro: #ffe4cc; --d: #d42f2f; --d-claro: #fbdcdc;
+  :root { --b: #ff9801; --b-claro: #ffe8c6; --c: #4d93d9; --c-claro: #dbe9f8; --d: #d42f2f; --d-claro: #fbdcdc;
           --a: #2e9b4e; --borda: #d5dbe2; --texto: #1d2733; --suave: #5c6b7a; --fundo: #eef1f5; --azul: #1f3b57; }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -25,7 +25,7 @@
   #btn-limpeza { border: 2px solid #fff; background: transparent; color: #fff; border-radius: 5px; padding: 4px 12px; font-weight: 600; }
   #btn-limpeza[aria-pressed="true"] { background: var(--a); border-color: var(--a); }
   .espaco { flex: 1; }
-  #btn-atualizar { border: 0; background: #ffd84d; color: #3a2c00; border-radius: 5px; padding: 5px 12px; font-weight: 700; }
+  #btn-atualizar { border: 0; background: #ffd84d; color: #000; border-radius: 5px; padding: 5px 12px; font-weight: 700; }
   #btn-hist { border: 1px solid rgba(255,255,255,.6); background: transparent; color: #fff; border-radius: 5px; padding: 4px 10px; font-size: 13px; }
 
   /* resultado */
@@ -38,7 +38,7 @@
   .classe-caixa .rotulo { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); }
   #classe { width: 56px; height: 50px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
             font: 700 32px "Segoe UI", Arial, sans-serif; color: #fff; background: var(--a); }
-  #classe.B { background: var(--b); color: #3a2c00; } #classe.C { background: var(--c); } #classe.D { background: var(--d); }
+  #classe.B { background: var(--b); color: #000; } #classe.C { background: var(--c); color: #000; } #classe.D { background: var(--d); }
   .acoes { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
   .btn { border: 1px solid var(--azul); background: var(--azul); color: #fff; border-radius: 6px; padding: 7px 16px; font-weight: 600; }
   .btn:hover { background: #2b5279; }
@@ -54,7 +54,7 @@
   .grupo { background: #fff; border: 1px solid var(--borda); border-radius: 7px; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
   .grupo.lista { flex: 1; }
   .grupo h2 { margin: 0; font-size: 13px; padding: 5px 8px; display: flex; align-items: center; gap: 6px; color: #fff; }
-  .grupo.B h2 { background: var(--b); color: #3a2c00; } .grupo.C h2 { background: var(--c); } .grupo.D h2 { background: var(--d); }
+  .grupo.B h2 { background: var(--b); color: #000; } .grupo.C h2 { background: var(--c); color: #000; } .grupo.D h2 { background: var(--d); }
   .grupo h2 .letra-cat { background: rgba(255,255,255,.35); border-radius: 3px; padding: 0 5px; font-weight: 700; }
   .grupo h2 .qtd { margin-left: auto; background: rgba(0,0,0,.18); border-radius: 9px; padding: 0 7px; font-size: 12px; }
   .grupo h2 .qtd:empty { display: none; }
@@ -71,8 +71,8 @@
   .letras { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 6px; }
   .letra { border: 1px solid var(--borda); background: #fff; border-radius: 4px; padding: 4px 0; font-weight: 700; font-size: 13px; }
   .letra:hover { background: #f2f6fa; }
-  .B .letra[aria-pressed="true"] { background: var(--b); border-color: var(--b); color: #3a2c00; }
-  .C .letra[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #fff; }
+  .B .letra[aria-pressed="true"] { background: var(--b); border-color: var(--b); color: #000; }
+  .C .letra[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #000; }
   .D .letra[aria-pressed="true"] { background: var(--d); border-color: var(--d); color: #fff; }
   .buscando .letras { opacity: .25; }
 
