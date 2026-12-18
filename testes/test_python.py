@@ -238,7 +238,48 @@ def teste_barra():
     lido = barra.ler_propriedades(hwnd, list(v))
     assert lido == v, (lido, v)
     u.DestroyWindow(ctypes.c_void_p(hwnd))
+    pasta = tempfile.mkdtemp()
+    os.environ["CQR_ATALHOS"] = pasta
+    alvo = os.path.join(pasta, "Classificador CQR.exe")
+    open(alvo, "wb").close()
+    lnk = barra.criar_atalho("app_classificador", alvo)
+    assert lnk.endswith("Classificador CQR.lnk") and barra.ler_atalho(lnk) == os.path.abspath(alvo), lnk
+    assert barra.criar_atalho("app_classificador", alvo) == lnk  # já existe: não recria
+    del os.environ["CQR_ATALHOS"]
     print("barra de tarefas (janela do Windows): ok")
+
+
+def teste_copia_local():
+    import iniciar
+    base = pathlib.Path(tempfile.mkdtemp())
+    os.environ["CQR_LOCAL"] = str(base / "local")
+    rede = base / "rede"
+    rede.mkdir()
+    nome = "Classificador CQR" + (".exe" if sys.platform == "win32" else "")
+
+    def pacote(ident, conteudo):
+        d = base / ident
+        d.mkdir()
+        with zipfile.ZipFile(d / "programa.zip", "w") as z:
+            z.writestr(nome, conteudo)
+            z.writestr("_internal/x.txt", ident)
+        (d / "programa.txt").write_text(ident, encoding="utf-8")
+        return d
+    antes = sys.executable
+    sys.executable = str(rede / nome)
+    try:
+        exe = iniciar._instalar_local("app_classificador", pacote("classificador-1", b"um"))
+        assert exe.read_bytes() == b"um" and (exe.parent / "pasta-da-rede.txt").read_text(encoding="utf-8") == str(rede)
+        assert iniciar._instalar_local("app_classificador", base / "classificador-1") == exe  # já instalada
+        exe2 = iniciar._instalar_local("app_classificador", pacote("classificador-2", b"dois"))
+        assert exe2 == exe and exe.read_bytes() == b"dois", "o caminho fica o mesmo (atalho e ícone fixado)"
+        sobras = [p.name for p in exe.parent.parent.iterdir()]
+        assert sobras == ["classificador"], sobras
+        assert list(rede.iterdir()) == [], "nada é criado na pasta da rede"
+    finally:
+        sys.executable = antes
+        del os.environ["CQR_LOCAL"]
+    print("cópia local (instala, atualiza no mesmo caminho, nada na rede): ok")
 
 
 if __name__ == "__main__":
@@ -250,4 +291,5 @@ if __name__ == "__main__":
     teste_filtros_janela()
     teste_reabrir()
     teste_barra()
+    teste_copia_local()
     teste_programas()

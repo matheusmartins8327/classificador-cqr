@@ -26,7 +26,11 @@ def pasta_do_programa():
     if os.environ.get("CQR_PASTA"):
         return pathlib.Path(os.environ["CQR_PASTA"])
     if getattr(sys, "frozen", False):
-        return pathlib.Path(sys.executable).resolve().parent
+        aqui = pathlib.Path(sys.executable).resolve().parent
+        try:  # cópia local deste computador (v3.06): a pasta da rede fica anotada ao lado do .exe
+            return pathlib.Path((aqui / "pasta-da-rede.txt").read_text(encoding="utf-8").strip())
+        except OSError:
+            return aqui
     return pathlib.Path.cwd()
 
 

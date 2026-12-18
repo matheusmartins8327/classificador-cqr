@@ -18,3 +18,7 @@ classificação A/B/C/D que vão para o MEGA. Tudo em português do Brasil.
 - Nova versão: subir `VERSAO` em `cqr/__init__.py`, parágrafo "vX.YY: …" no fim do README (linguagem de usuário), commit
   "vX.YY: resumo" e push no `main`: o Actions vê a versão sem Release, monta os .exe no Windows e publica a Release que
   o botão "Carregar nova atualização" do editor baixa (etiquetas não precisam ser enviadas). Conferir o Actions depois.
+- Cópia local (v3.06): o .exe único leva dentro o programa em pasta (`--onedir`, `ferramentas/empacotar_local.py`) e,
+  ao abrir, instala em `%LOCALAPPDATA%\Classificador CQR\programa\<classificador|editor>` (caminho fixo), cria o
+  atalho no Menu Iniciar (`cqr/barra.py`) e abre a cópia. A do classificador acha a pasta da rede por
+  `pasta-da-rede.txt`. Nada é criado na pasta da rede. `CQR_SEM_COPIA_LOCAL=1` desliga (testes).

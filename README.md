@@ -23,8 +23,11 @@ oculto (`lista.json`), junto com o código atualizado (`codigo-cqr.zip`, também
 3. Abra o editor, clique em **Escolher pasta…** e aponte a pasta da rede.
 4. Clique em **Importar…** e escolha a planilha "Padronização de comentários CQR" (.xlsx) ou o Classificador antigo
    (.html). Confira, escreva a descrição e clique em **Publicar na pasta**.
-5. Em cada computador das inspetoras, crie um atalho na área de trabalho para o `Classificador CQR.exe` da pasta da
-   rede (botão direito no arquivo → Enviar para → Área de trabalho).
+5. Em cada computador das inspetoras, abra uma vez o `Classificador CQR.exe` da pasta da rede. Ele instala uma cópia
+   do programa no computador (`%LOCALAPPDATA%\Classificador CQR\programa`), cria o atalho **Classificador CQR** no
+   Menu Iniciar e abre. Daí em diante use esse atalho ou fixe o ícone na barra de tarefas (com o programa aberto,
+   botão direito no ícone → Fixar na barra de tarefas): a cópia local abre bem mais rápido. O editor faz o mesmo no
+   seu computador. A lista e as atualizações continuam vindo da pasta da rede.
 
 Os programas usam o WebView2 da Microsoft, que já vem no Windows 10 e 11.
 
@@ -38,6 +41,8 @@ Os programas usam o WebView2 da Microsoft, que já vem no Windows 10 e 11.
 - **Lista nova**: ao publicar, quem estiver com o classificador aberto vê o botão amarelo "Nova lista rev. X: clique
   para carregar" (a janela confere a pasta a cada 30 segundos).
 - Só uma mudança nos componentes do Windows (rara) exige baixar os .exe de novo; nesse caso as notas da versão avisam.
+- A cópia local de cada computador só é refeita quando um .exe novo da pasta da rede é aberto (no mesmo lugar, então
+  o atalho e o ícone fixado continuam valendo).
 
 ## Uso pelas inspetoras
 - Tudo numa tela só, sem rolar: uma coluna por grupo, na cor da categoria, com a quantidade marcada no título.
@@ -108,3 +113,9 @@ v3.03: corrigido o aviso "Failed to remove temporary directory" que aparecia e t
 v3.04: novas cores das classificações: B em laranja e C em azul, com o texto em preto.
 
 v3.05: os dois programas podem ser fixados na barra de tarefas (botão direito no ícone com o programa aberto → Fixar na barra de tarefas); o ícone fixado abre o .exe certo, mesmo na pasta da rede. O editor abre um pouco mais rápido (a leitura de planilhas só é carregada ao importar).
+
+v3.06: abertura mais rápida. O Classificador CQR.exe da pasta da rede (e o Editor CQR.exe) agora instala na primeira
+vez uma cópia do programa neste computador (em %LOCALAPPDATA%\Classificador CQR\programa) e cria o atalho no Menu
+Iniciar; essa cópia abre sem descompactar nada. Use o atalho do Menu Iniciar (ou fixe o ícone na barra de tarefas).
+A lista e as atualizações continuam vindo da pasta da rede, e nada novo é criado nela. Para passar para a v3.06 é
+preciso trocar os dois .exe uma vez.

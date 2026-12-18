@@ -139,3 +139,91 @@ def identificar_janela(app):
                 return
             time.sleep(0.25)
     threading.Thread(target=trabalho, daemon=True).start()
+
+
+def pasta_atalhos():
+    if os.environ.get("CQR_ATALHOS"):
+        return os.environ["CQR_ATALHOS"]
+    return os.path.join(os.environ.get("APPDATA", ""), "Microsoft", "Windows", "Start Menu", "Programs")
+
+
+def criar_atalho(app, exe):
+    """Atalho no Menu Iniciar deste usuário para a cópia local (com o mesmo identificador da janela, para o ícone
+    fixado agrupar certo). Recria só se faltar ou apontar para outro lugar."""
+    if sys.platform != "win32":
+        return None
+    app = app.replace("app_", "")
+    app_id, nome = IDS[app]
+    lnk = os.path.join(pasta_atalhos(), f"{nome}.lnk")
+    exe = os.path.abspath(str(exe))
+    if os.path.exists(lnk) and ler_atalho(lnk) == exe:
+        return lnk
+    os.makedirs(os.path.dirname(lnk), exist_ok=True)
+    try:
+        ctypes.oledll.ole32.CoInitialize(None)
+    except OSError:
+        pass
+    link = ctypes.c_void_p()
+    ctypes.oledll.ole32.CoCreateInstance(ctypes.byref(_guid("{00021401-0000-0000-C000-000000000046}")), None, 1,
+                                         ctypes.byref(_guid("{000214F9-0000-0000-C000-000000000046}")),
+                                         ctypes.byref(link))
+    try:
+        w = ctypes.c_wchar_p
+        _metodo(link, 20, w)(link, exe)                                # SetPath
+        _metodo(link, 9, w)(link, os.path.dirname(exe))                # SetWorkingDirectory
+        _metodo(link, 7, w)(link, nome)                                # SetDescription
+        _metodo(link, 17, w, ctypes.c_int)(link, exe, 0)               # SetIconLocation
+        ps = ctypes.c_void_p()
+        _metodo(link, 0, ctypes.POINTER(GUID), ctypes.POINTER(ctypes.c_void_p))(
+            link, ctypes.byref(_guid("{886D8EEB-8CF2-4446-8D02-CDBA1DBDCF99}")), ctypes.byref(ps))
+        try:
+            buf = ctypes.create_unicode_buffer(app_id)
+            pv = PROPVARIANT(vt=VT_LPWSTR, p=ctypes.cast(buf, ctypes.c_void_p).value)
+            _metodo(ps, 6, ctypes.POINTER(PROPERTYKEY), ctypes.POINTER(PROPVARIANT))(
+                ps, ctypes.byref(_chave(PID_ID)), ctypes.byref(pv))
+            _metodo(ps, 7)(ps)
+        finally:
+            _metodo(ps, 2)(ps)
+        pf = ctypes.c_void_p()
+        _metodo(link, 0, ctypes.POINTER(GUID), ctypes.POINTER(ctypes.c_void_p))(
+            link, ctypes.byref(_guid("{0000010B-0000-0000-C000-000000000046}")), ctypes.byref(pf))
+        try:
+            hr = _metodo(pf, 6, w, wintypes.BOOL)(pf, lnk, True)       # IPersistFile.Save
+            if hr < 0:
+                raise OSError(f"Save: {hr:#x}")
+        finally:
+            _metodo(pf, 2)(pf)
+    finally:
+        _metodo(link, 2)(link)
+    return lnk
+
+
+def ler_atalho(lnk):
+    """Caminho para onde o atalho aponta (ou None)."""
+    if sys.platform != "win32":
+        return None
+    try:
+        ctypes.oledll.ole32.CoInitialize(None)
+    except OSError:
+        pass
+    link = ctypes.c_void_p()
+    try:
+        ctypes.oledll.ole32.CoCreateInstance(ctypes.byref(_guid("{00021401-0000-0000-C000-000000000046}")), None, 1,
+                                             ctypes.byref(_guid("{000214F9-0000-0000-C000-000000000046}")),
+                                             ctypes.byref(link))
+        pf = ctypes.c_void_p()
+        _metodo(link, 0, ctypes.POINTER(GUID), ctypes.POINTER(ctypes.c_void_p))(
+            link, ctypes.byref(_guid("{0000010B-0000-0000-C000-000000000046}")), ctypes.byref(pf))
+        try:
+            if _metodo(pf, 5, ctypes.c_wchar_p, wintypes.DWORD)(pf, lnk, 0) < 0:  # IPersistFile.Load
+                return None
+        finally:
+            _metodo(pf, 2)(pf)
+        buf = ctypes.create_unicode_buffer(1024)
+        _metodo(link, 3, ctypes.c_wchar_p, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD)(link, buf, 1024, None, 0)
+        return os.path.abspath(buf.value) if buf.value else None
+    except OSError:
+        return None
+    finally:
+        if link:
+            _metodo(link, 2)(link)
